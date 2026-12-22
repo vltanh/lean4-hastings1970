@@ -21,16 +21,17 @@ stationary process. -/
 noncomputable def lagCorrelation (Y : ℕ → Ω → ℝ) (Pr : Measure Ω) (j : ℤ) : ℝ :=
   cov[Y 0, Y j.natAbs; Pr] / Var[Y 0; Pr]
 
-/-- **The variance of the mean** (`2.1:variance`): for a stationary process with variance `σ²` and
-correlations `ρ_j`, `var(Ȳ) = (σ² / N) ∑_{j=-N+1}^{N-1} (1 - |j| / N) ρ_j`. -/
+/-- **The variance of the mean** (`2.1:variance`), Hastings p. 98: for a stationary process with
+variance `σ²` and correlations `ρ_j`, `var(Ȳ) = (σ² / N) ∑_{j=-N+1}^{N-1} (1 - |j| / N) ρ_j`. -/
 theorem variance_timeMean {Y : ℕ → Ω → ℝ} (hY : IsSecondOrderStationary Y Pr) {N : ℕ} (hN : 0 < N) :
     Var[Hastings1970.timeMean Y N; Pr] =
       Var[Y 0; Pr] / N *
         ∑ j ∈ Finset.Ioo (-N : ℤ) N, (1 - |(j : ℝ)| / N) * lagCorrelation Y Pr j := by
   sorry
 
-/-- **The spectral density at zero** (`2.1:spectral`): `var(Ȳ) ≃ 2π g(0) / N` as `N → ∞`, that is,
-`N var(Ȳ) → 2π g(0)`, where `g` is the spectral density function, continuous at frequency zero. -/
+/-- **The spectral density at zero** (`2.1:spectral`), Hastings p. 99: `var(Ȳ) ≃ 2π g(0) / N` as `N
+→ ∞`, that is, `N var(Ȳ) → 2π g(0)`, where `g` is the spectral density function, continuous at
+frequency zero. -/
 theorem tendsto_variance_timeMean {Y : ℕ → Ω → ℝ} (hY : IsSecondOrderStationary Y Pr) {g : ℝ → ℝ}
     (hg : IsSpectralDensity (fun j ↦ cov[Y 0, Y j; Pr]) g) (hg0 : ContinuousAt g 0) :
     Tendsto (fun N : ℕ ↦ N * Var[Hastings1970.timeMean Y N; Pr]) atTop (𝓝 (2 * Real.pi * g 0)) := by

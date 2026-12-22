@@ -23,8 +23,7 @@ public import Mathlib.Topology.UniformSpace.Ascoli
 The walk on a group `G` with step distribution `ν` moves from `g` to `h g`, with `h` of distribution
 `ν`. A left invariant measure is invariant for it. On a compact group, when the support of `ν`
 generates the group, the time averages of a continuous function along the walk tend to its integral
-with respect to the invariant probability measure, in mean square and uniformly in the starting
-point.
+with respect to the invariant probability measure, in mean square, for every starting point.
 
 ## Main definitions
 

@@ -15,9 +15,8 @@ square integrable and its means and covariances do not depend on the origin of t
 * `ProbabilityTheory.IsJointlyStationary Y Z Pr`: the processes `Y` and `Z` are jointly second-order
   stationary.
 * `ProbabilityTheory.IsSecondOrderStationary Y Pr`: the process `Y` is second-order stationary.
-* `ProbabilityTheory.IsSpectralDensity γ g`: `g` is a spectral density function of the autocovariances
-  `γ`: `γ j = ∫_{-π}^{π} cos (j ω) g(ω) dω`.
--/
+* `ProbabilityTheory.IsSpectralDensity γ g`: `g` is a spectral density function of the
+  autocovariances `γ`: `γ j = ∫_{-π}^{π} cos (j ω) g(ω) dω`. -/
 
 @[expose] public section
 
@@ -28,7 +27,8 @@ namespace ProbabilityTheory
 variable {Ω : Type*} [MeasurableSpace Ω]
 
 /-- The processes `Y` and `Z` are jointly second-order stationary: square integrable, with constant
-means, and with all covariances, of each process and between the two, unchanged by a shift of time. -/
+means, and with all covariances, of each process and between the two, unchanged by a shift of time.
+-/
 structure IsJointlyStationary (Y Z : ℕ → Ω → ℝ) (Pr : Measure Ω) : Prop where
   memLp_left : ∀ t, MemLp (Y t) 2 Pr
   memLp_right : ∀ t, MemLp (Z t) 2 Pr
@@ -46,8 +46,8 @@ structure IsSecondOrderStationary (Y : ℕ → Ω → ℝ) (Pr : Measure Ω) : P
   mean : ∀ t, ∫ ω, Y t ω ∂Pr = ∫ ω, Y 0 ω ∂Pr
   cov : ∀ s t, cov[Y s, Y (s + t); Pr] = cov[Y 0, Y t; Pr]
 
-/-- `g` is a spectral density function of the autocovariances `γ` (`γ j` at the lags `j` and `-j`): an
-even integrable function on `[-π, π]` with `γ j = ∫_{-π}^{π} cos (j ω) g(ω) dω`. -/
+/-- `g` is a spectral density function of the autocovariances `γ` (`γ j` at the lags `j` and `-j`):
+an even integrable function on `[-π, π]` with `γ j = ∫_{-π}^{π} cos (j ω) g(ω) dω`. -/
 structure IsSpectralDensity (γ : ℕ → ℝ) (g : ℝ → ℝ) : Prop where
   intervalIntegrable : IntervalIntegrable g volume (-Real.pi) Real.pi
   even : ∀ ω, g (-ω) = g ω

@@ -5,9 +5,9 @@ public import Mathlib.Analysis.Matrix.Normed
 
 /-! # Section 3: numerical stability
 
-The computed values of `H(t)` and `E(t)` are `H_c(t) = H(t) + H_e(t)` and `E_c(t) = E(t) + E_e(t)`, and
-`H_c(t+1) = E_c(t) H_c(t) + F(t)`. The error `H_e(t)` is measured by the Euclidean norm. The statements
-are for orthogonal and unitary matrices together (`𝕜` is `ℝ` or `ℂ`). -/
+The computed values of `H(t)` and `E(t)` are `H_c(t) = H(t) + H_e(t)` and `E_c(t) = E(t) + E_e(t)`,
+and `H_c(t+1) = E_c(t) H_c(t) + F(t)`. The error `H_e(t)` is measured by the Euclidean norm. The
+statements are for orthogonal and unitary matrices together (`𝕜` is `ℝ` or `ℂ`). -/
 
 @[expose] public section
 
@@ -64,9 +64,9 @@ theorem euclideanNorm_facts (A B : Matrix (Fin m) (Fin m) 𝕜) :
   · rw [euclideanNorm_eq_norm, euclideanNorm_eq_norm, euclideanNorm_eq_norm]
     exact norm_add_le A B
 
-/-- The computation of Section 3: the exact matrices `H(t+1) = E(t) H(t)`, with `H(0)` and every `E(t)`
-orthogonal (or unitary), and the computed ones, `H_c(t) = H(t) + H_e(t)`, `E_c(t) = E(t) + E_e(t)` and
-`H_c(t+1) = E_c(t) H_c(t) + F(t)`. -/
+/-- The computation of Section 3: the exact matrices `H(t+1) = E(t) H(t)`, with `H(0)` and every
+`E(t)` orthogonal (or unitary), and the computed ones, `H_c(t) = H(t) + H_e(t)`, `E_c(t) = E(t) +
+E_e(t)` and `H_c(t+1) = E_c(t) H_c(t) + F(t)`. -/
 structure IsComputation (H He E Ee F : ℕ → Matrix (Fin m) (Fin m) 𝕜) : Prop where
   start : H 0 ∈ unitaryGroup (Fin m) 𝕜
   orthogonal : ∀ t, E t ∈ unitaryGroup (Fin m) 𝕜
@@ -117,10 +117,11 @@ theorem difference_equation {k : ℝ} {U : ℕ → ℝ} (hU : ∀ t, U (t + 1) =
   | zero => simp
   | succ t ih => rw [hU, ih, pow_succ]; ring
 
-/-- **The error bound** (`3:error-bound`), p. 106, corrected: `‖H_e(t)‖ ≤ (1 + k)^t (1 + ‖H_e(0)‖) - 1`,
-the solution `U_t` of the difference equation with `U_0 = ‖H_e(0)‖`. The paper prints
-`(1 + k)^t - 1 + ‖H_e(0)‖`, which does not solve the difference equation and is not a bound
-(`printed_error_bound_false`), except when `H_e(0) = 0` (`error_bound_exact_start`). -/
+/-- **The error bound** (`3:error-bound`), p. 106, corrected: `‖H_e(t)‖ ≤ (1 + k)^t (1 + ‖H_e(0)‖) -
+1`, the solution `U_t` of the difference equation with `U_0 = ‖H_e(0)‖`. The paper prints `(1 + k)^t
+- 1 + ‖H_e(0)‖`, which does not solve the difference equation and is not a bound
+(`printed_error_bound_false`), except when `H_e(0) = 0` (`error_bound_exact_start`). It also prints
+`‖H_c(t)‖ ≤ U_t` for `‖H_e(t)‖ ≤ U_t`. -/
 theorem error_bound {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) 𝕜} (h : IsComputation H He E Ee F)
     {k : ℝ} (hk : ∀ t, euclideanNorm (Ee t) + euclideanNorm (F t) ≤ k) (t : ℕ) :
     euclideanNorm (He t) ≤ (1 + k) ^ t * (1 + euclideanNorm (He 0)) - 1 := by
@@ -136,8 +137,8 @@ theorem error_bound {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) 𝕜} (h : IsC
   have hU0 : U 0 = euclideanNorm (He 0) := by simp [U]
   rwa [difference_equation hU t, hU0] at hle
 
-/-- **The error bound for an exact start** (`3:error-bound-exact`): when `H_e(0) = 0`, the printed bound
-holds: `‖H_e(t)‖ ≤ (1 + k)^t - 1`. -/
+/-- **The error bound for an exact start** (`3:error-bound-exact`): when `H_e(0) = 0`, the printed
+bound holds: `‖H_e(t)‖ ≤ (1 + k)^t - 1`. -/
 theorem error_bound_exact_start {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) 𝕜}
     (h : IsComputation H He E Ee F) (h0 : He 0 = 0) {k : ℝ}
     (hk : ∀ t, euclideanNorm (Ee t) + euclideanNorm (F t) ≤ k) (t : ℕ) :
@@ -146,9 +147,9 @@ theorem error_bound_exact_start {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) �
   have h0' : euclideanNorm (He 0) = 0 := by simp [h0, euclideanNorm]
   rwa [h0', add_zero, mul_one] at this
 
-/-- **The printed error bound is false** (`3:error-bound-false`): for `m = 2` there is a computation with
-elementary orthogonal matrices `E(t)` and `F(t) = 0`, and a `k` with `‖E_e(t)‖ + ‖F(t)‖ ≤ k`, for which
-`‖H_e(1)‖ > (1 + k) - 1 + ‖H_e(0)‖`. -/
+/-- **The printed error bound is false** (`3:error-bound-false`): for `m = 2` there is a computation
+with elementary orthogonal matrices `E(t)` and `F(t) = 0`, and a `k` with `‖E_e(t)‖ + ‖F(t)‖ ≤ k`,
+for which `‖H_e(1)‖ > (1 + k) - 1 + ‖H_e(0)‖`. -/
 theorem printed_error_bound_false :
     ∃ (H He E Ee F : ℕ → Matrix (Fin 2) (Fin 2) ℝ) (k : ℝ), IsComputation H He E Ee F ∧
       (∀ t, ∃ θ, E t = rotation 0 1 θ) ∧

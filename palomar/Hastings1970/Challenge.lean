@@ -10,32 +10,44 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.WithDensity
 public import Mathlib.Probability.Moments.Covariance
+public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.UniformOn
 
 /-! # Hastings 1970: the statements of record
 
-W. K. Hastings, "Monte Carlo sampling methods using Markov chains and their applications", Biometrika
-57 (1970), pp. 97-109, <https://doi.org/10.1093/biomet/57.1.97>. The pages and the numbers of the
-equations are those of the journal. The main results of the paper, with `sorry` proofs; this module
-imports only Mathlib.
+W. K. Hastings, "Monte Carlo sampling methods using Markov chains and their applications",
+Biometrika 57 (1970), pp. 97-109, <https://doi.org/10.1093/biomet/57.1.97>. The pages and the
+numbers of the equations are those of the journal. The main results of the paper, with `sorry`
+proofs; this module imports only Mathlib.
 
 ## Conventions
 
-* The states of a finite chain are any finite type `S` (the paper numbers them from `0`). A transition
-  matrix is a matrix with nonnegative elements and rows of sum one (`Matrix.rowStochastic`), and
-  `Matrix.vecMul π P = π` is `π = πP`. `IsMarkovChain Pr μ P X` says that the process `X` on the
-  probability space with measure `Pr` is a chain with transition matrix `P` and initial distribution
-  `μ`.
-* `testRatio π Q i j` is `(π_j q_ji) / (π_i q_ij)`. In equation (6) a ratio with a zero denominator is
-  infinite, so `α_ij = 0` when `q_ji = 0`.
-* `timeMean Y N` is `(Y(1) + ⋯ + Y(N)) / N`, and `Tendsto (fun N ↦ ∫ ω, (Î N ω - I) ^ 2 ∂Pr) atTop (𝓝 0)`
-  is convergence in mean square.
+* The states of a finite chain are any finite type `S` (the paper numbers them from `0`). A
+  transition matrix is a matrix with nonnegative elements and rows of sum one
+  (`Matrix.rowStochastic`), and `Matrix.vecMul π P = π` is `π = πP`. `Matrix.IsIrreducible` says
+  that the elements are nonnegative and that for all states `i` and `j` there is a path of one or
+  more transitions of positive probability from `i` to `j` (p. 99). `IsMarkovChain Pr μ P X` says
+  that the process `X` on the probability space with measure `Pr` is a chain with transition matrix
+  `P` and initial distribution `μ`.
+* `testRatio π Q i j` is `(π_j q_ji) / (π_i q_ij)`. For real numbers Lean has `x / 0 = 0`. In
+  equation (6) a ratio with a zero denominator is infinite, so `α_ij` is defined separately, as `0`,
+  when `q_ji = 0`; and the test ratio is used only when `q_ij > 0`, for the moves that can be
+  proposed.
+* `timeMean Y N` is `(Y(1) + ⋯ + Y(N)) / N`, and `Tendsto (fun N ↦ ∫ ω, (Î N ω - I) ^ 2 ∂Pr) atTop
+  (𝓝 0)` is convergence in mean square. `gaussianReal 0 v` is the normal distribution with mean `0`
+  and variance `v`, `TendstoInDistribution` is convergence in distribution, `iIndepFun` says that
+  the members of a family of random variables are independent, `∀ᵐ ω ∂Pr` means with probability
+  one, and `Pr.map Y` is the distribution of `Y`.
 * A distribution with probability element `p(x) dμ(x)` is `μ.withDensity p`. A process on a general
-  sample space is given by its transition kernel. `Kernel.IsReversible` is the reversibility condition
-  (4), and `Kernel.Invariant` says that a distribution is stationary.
+  sample space is given by its transition kernel. `Kernel.IsReversible` is the reversibility
+  condition (4), and `Kernel.Invariant` says that a distribution is stationary. Densities have
+  values in `[0, ∞]` (`ℝ≥0∞`), where `x / 0 = ∞` for `x ≠ 0`, `0 / 0 = 0` and `x / ∞ = 0`; `∫⁻` is
+  the integral of such functions.
 * The orthogonal `m × m` matrices are the group `Matrix.unitaryGroup (Fin m) ℝ`, and the invariant
   measure `{dH}` is a probability measure `μ` on it that is unchanged by left multiplication
-  (`μ.IsMulLeftInvariant`). `HasLaw X ν Pr` says that `X` has the distribution `ν`.
+  (`μ.IsMulLeftInvariant`); there is exactly one, the Haar probability measure. `Fin m` is
+  `{0, …, m - 1}`, so rows, columns and vectors are numbered from `0`, and `Aᵀ` is the transpose.
+  `HasLaw X ν Pr` says that `X` has the distribution `ν`.
 
 ## The theorems
 
@@ -46,6 +58,8 @@ imports only Mathlib.
   probabilities `min(1, r)` and `r / (1 + r)`, `r` the test ratio.
 * `estimate` (p. 98): the mean of `f(X(t))` is asymptotically normal and tends to `E_π(f)` in mean
   square.
+* `equation3` (p. 99): the estimates (2) and (3) of the variance of the mean and of the covariance
+  of two means, from the means of blocks of consecutive observations.
 * `density_method` (pp. 100-101): the method for distributions with densities on a general sample
   space. `completeKernel_count` ties the kernel of this statement to the matrix of (5).
 * `product_method` (p. 102): transition matrices of the co-ordinates used in a fixed sequence.
@@ -54,8 +68,9 @@ imports only Mathlib.
   `E'_ij(θ)`.
 * `orthogonal_estimate` (pp. 105-106): averages over the orthogonal group.
 * `error_bound` (p. 106), corrected: the paper prints the bound `(1 + k)^t - 1 + ‖H_e(0)‖`, which is
-  not the solution of its difference equation and is false unless `H_e(0) = 0`; the solution is
-  `(1 + k)^t (1 + ‖H_e(0)‖) - 1`.
+  not the solution of its difference equation and is false unless `H_e(0) = 0`; the solution is `(1
+  + k)^t (1 + ‖H_e(0)‖) - 1`. The paper also prints `E_c(t)` for `E_e(t)` in the condition on `k`,
+  and `‖H_c(t)‖ ≤ U_t` for `‖H_e(t)‖ ≤ U_t`.
 * `gramSchmidt_method` (p. 108): independent orthogonal vectors from normal variates.
 -/
 
@@ -72,12 +87,14 @@ section Finite
 
 variable {S : Type*} [Fintype S] [DecidableEq S]
 
-/-- The test ratio `(π_j q_ji) / (π_i q_ij)` of a move from `i` to `j` (Section 2.2). -/
+/-- The test ratio `(π_j q_ji) / (π_i q_ij)` of a move from `i` to `j` (Section 2.2). When
+`q_ij = 0` the move is never proposed, and the value is `0`. -/
 noncomputable def testRatio (π : S → ℝ) (Q : Matrix S S ℝ) (i j : S) : ℝ :=
   (π j * Q j i) / (π i * Q i j)
 
 /-- Equation (6): the acceptance probability `α_ij = s_ij / (1 + (π_i q_ij) / (π_j q_ji))`. When
-`q_ji = 0` the ratio in the denominator is infinite, and `α_ij = 0`. -/
+`q_ji = 0 < q_ij` the ratio in the denominator is infinite, so `α_ij = 0`; when both are `0` the
+move is never proposed, and the value does not matter. -/
 noncomputable def acceptance (π : S → ℝ) (Q : Matrix S S ℝ) (s : S → S → ℝ) (i j : S) : ℝ :=
   if Q j i = 0 then 0 else s i j / (1 + (π i * Q i j) / (π j * Q j i))
 
@@ -87,8 +104,8 @@ noncomputable def transitionMatrix (Q : Matrix S S ℝ) (α : S → S → ℝ) :
   Matrix.of fun i j ↦
     if i = j then 1 - ∑ k ∈ univ.erase i, Q i k * α i k else Q i j * α i j
 
-/-- Metropolis's choice of `s_ij` (Section 2.2): `1 + (π_i q_ij) / (π_j q_ji)` when the test ratio is
-at least one, and `1 + (π_j q_ji) / (π_i q_ij)` otherwise. -/
+/-- Metropolis's choice of `s_ij` (Section 2.2): `1 + (π_i q_ij) / (π_j q_ji)` when the test ratio
+is at least one, and `1 + (π_j q_ji) / (π_i q_ij)` otherwise. -/
 noncomputable def metropolisS (π : S → ℝ) (Q : Matrix S S ℝ) (i j : S) : ℝ :=
   if 1 ≤ testRatio π Q i j then 1 + (π i * Q i j) / (π j * Q j i)
   else 1 + (π j * Q j i) / (π i * Q i j)
@@ -96,9 +113,9 @@ noncomputable def metropolisS (π : S → ℝ) (Q : Matrix S S ℝ) (i j : S) : 
 /-- Barker's choice of `s_ij` (Section 2.2): `s_ij = 1`. -/
 def barkerS (_ _ : S) : ℝ := 1
 
-/-- The process `X` on the probability space `(Ω, Pr)` is a Markov chain with initial distribution `μ`
-and transition matrix `P`: it follows the path `x_0, …, x_N` with probability
-`μ(x_0) p(x_0, x_1) ⋯ p(x_{N-1}, x_N)`. -/
+/-- The process `X` on the probability space `(Ω, Pr)` is a Markov chain with initial distribution
+`μ` and transition matrix `P`: it follows the path `x_0, …, x_N` with probability `μ(x_0) p(x_0,
+x_1) ⋯ p(x_{N-1}, x_N)`. -/
 def IsMarkovChain {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace S] (Pr : Measure Ω)
     (μ : S → ℝ) (P : Matrix S S ℝ) (X : ℕ → Ω → S) : Prop :=
   (∀ t, Measurable (X t)) ∧
@@ -111,6 +128,17 @@ end Finite
 mean of the process `f(X(t))`. -/
 noncomputable def timeMean {Ω : Type*} (Y : ℕ → Ω → ℝ) (N : ℕ) (ω : Ω) : ℝ :=
   (∑ t ∈ Icc 1 N, Y t ω) / N
+
+/-- The mean `Ȳ_i` of the block `i` of `K` consecutive observations; the blocks are numbered from
+`0`, so that the block `i` has the observations `Y(iK + 1), …, Y(iK + K)`. -/
+noncomputable def blockMean {Ω : Type*} (Y : ℕ → Ω → ℝ) (K i : ℕ) (ω : Ω) : ℝ :=
+  (∑ t ∈ Icc 1 K, Y (i * K + t) ω) / K
+
+/-- The estimate (3), `s_ȲZ̄ = ∑_{i=1}^L (Ȳ_i - Ȳ) (Z̄_i - Z̄) / (L (L - 1))`, from `L` blocks of
+`K` consecutive observations. For `Z = Y` it is the estimate (2), `s²_Ȳ`. -/
+noncomputable def blockCovariance {Ω : Type*} (Y Z : ℕ → Ω → ℝ) (K L : ℕ) (ω : Ω) : ℝ :=
+  (∑ i ∈ range L, (blockMean Y K i ω - timeMean Y (L * K) ω) *
+    (blockMean Z K i ω - timeMean Z (L * K) ω)) / (L * (L - 1))
 
 section Ratio
 
@@ -140,7 +168,8 @@ probability `α(x, x')`: the probability element `q(x, x') α(x, x') dμ(x')` (S
 noncomputable def acceptedMoves (μ : Measure X) [SFinite μ] (q α : X → X → ℝ≥0∞) : Kernel X X :=
   Kernel.withDensity (Kernel.const X μ) fun x x' ↦ q x x' * α x x'
 
-/-- Equation (6) for densities: `α(x, x') = s(x, x') / (1 + {π(x) q(x, x')} / {π(x') q(x', x)})`. -/
+/-- Equation (6) for densities: `α(x, x') = s(x, x') / (1 + {π(x) q(x, x')} / {π(x') q(x', x)})`.
+When both products are zero, `0 / 0 = 0` and `α = s`; such moves are never made. -/
 noncomputable def densityAcceptance (p : X → ℝ≥0∞) (q s : X → X → ℝ≥0∞) (x x' : X) : ℝ≥0∞ :=
   s x x' / (1 + (p x * q x x') / (p x' * q x' x))
 
@@ -158,8 +187,8 @@ noncomputable def rotation (i j : Fin m) (θ : ℝ) : Matrix (Fin m) (Fin m) ℝ
     else if a = j ∧ b = i then -Real.sin θ else if a = j ∧ b = j then Real.cos θ
     else if a = b then 1 else 0
 
-/-- The matrix `E'_ij(θ)` (Section 3): `E_ij(θ)` with its row `r` multiplied by `ε`, where `r` is `i`
-or `j` and `ε` is `1` or `-1`. -/
+/-- The matrix `E'_ij(θ)` (Section 3): `E_ij(θ)` with its row `r` multiplied by `ε`, where `r` is
+`i` or `j` and `ε` is `1` or `-1`. -/
 noncomputable def signedRotation (i j r : Fin m) (ε θ : ℝ) : Matrix (Fin m) (Fin m) ℝ :=
   Matrix.of fun a b ↦ (if a = r then ε else 1) * rotation i j θ a b
 
@@ -175,7 +204,8 @@ open Matrix
 
 variable {m k : ℕ}
 
-/-- A unitary matrix as an element of the group; the value for other matrices is irrelevant. -/
+/-- A unitary matrix as an element of the group. It is used for the matrices `E_ij(θ)`, `E'_ij(θ)`
+and `U'_ij(θ, φ)` with `i ≠ j`, which are unitary; the value for other matrices is irrelevant. -/
 noncomputable def toUnitary {𝕜 : Type*} [RCLike 𝕜] (A : Matrix (Fin m) (Fin m) 𝕜) :
     unitaryGroup (Fin m) 𝕜 :=
   open scoped Classical in if h : A ∈ unitaryGroup (Fin m) 𝕜 then ⟨A, h⟩ else 1
@@ -188,16 +218,17 @@ noncomputable def pairLaw (m : ℕ) : Measure (Fin m × Fin m) :=
   uniformOn {p : Fin m × Fin m | p.1 ≠ p.2}
 
 /-- The distribution of `E'_ij(θ)`: `(i, j)` selected at random with `i ≠ j`, `θ` from the uniform
-distribution on `[0, 2π]`, the row `r` one of `i` and `j`, each with probability `1/2`, and the sign `1`
-or `-1` selected at random. -/
+distribution on `[0, 2π]`, the row `r` one of `i` and `j`, each with probability `1/2`, and the sign
+`1` or `-1`, each with probability `1/2`, all independent. -/
 noncomputable def signedRotationLaw (m : ℕ) : Measure (unitaryGroup (Fin m) ℝ) :=
   (((pairLaw m).prod angleLaw).prod
     ((uniformOn (Set.univ : Set Bool)).prod (uniformOn (Set.univ : Set Bool)))).map fun z ↦
       toUnitary (signedRotation z.1.1.1 z.1.1.2 (if z.2.1 then z.1.1.1 else z.1.1.2)
         (if z.2.2 then 1 else -1) z.1.2)
 
-/-- The distribution of the first `k` columns of a random orthogonal matrix with distribution `μ`: the
-invariant distribution on the `m × k` matrices with orthonormal columns. -/
+/-- The distribution of the first `k` columns of a random orthogonal matrix with distribution `μ`.
+When `μ` is the invariant measure, this is the invariant distribution on the `m × k` matrices with
+orthonormal columns. -/
 noncomputable def frameLaw (hk : k ≤ m) (μ : Measure (unitaryGroup (Fin m) ℝ)) :
     Measure (Matrix (Fin m) (Fin k) ℝ) :=
   μ.map fun H ↦ H.1.submatrix id (Fin.castLE hk)
@@ -218,12 +249,14 @@ namespace Hastings1970Challenge
 open Finset Filter Topology MeasureTheory ProbabilityTheory Hastings1970
 open scoped ENNReal NNReal
 
+universe u
+
 section Finite
 
 variable {S : Type*} [Fintype S] [DecidableEq S]
 
-/-- **Equation (6)** (pp. 99-100). For a distribution `π` with `π_i > 0`, any transition matrix `Q` and
-any symmetric `s_ij`, the matrix `P` of (5) and (6) satisfies the reversibility condition (4),
+/-- **Equation (6)** (pp. 99-100). For a distribution `π` with `π_i > 0`, any transition matrix `Q`
+and any symmetric `s_ij`, the matrix `P` of (5) and (6) satisfies the reversibility condition (4),
 `π_i p_ij = π_j p_ji`. -/
 theorem equation6 {π : S → ℝ} (hπ : ∀ i, 0 < π i) {Q : Matrix S S ℝ}
     (hQ : Q ∈ Matrix.rowStochastic ℝ S) {s : S → S → ℝ} (hs : ∀ i j, s i j = s j i) (i j : S) :
@@ -243,8 +276,8 @@ theorem hastings_method {π : S → ℝ} (hπ : ∀ i, 0 < π i) (hπ1 : ∑ i, 
           Matrix.vecMul π' (transitionMatrix Q (acceptance π Q s)) = π' → π' = π) := by
   sorry
 
-/-- **Metropolis's choice** (p. 100). `s_ij^(M)` is symmetric and gives `0 ≤ α_ij ≤ 1`; a proposed move
-(`q_ij > 0`) is accepted with probability `min(1, r)`, `r` the test ratio. -/
+/-- **Metropolis's choice** (p. 100). `s_ij^(M)` is symmetric and gives `0 ≤ α_ij ≤ 1`; a proposed
+move (`q_ij > 0`) is accepted with probability `min(1, r)`, `r` the test ratio. -/
 theorem metropolis_choice {π : S → ℝ} (hπ : ∀ i, 0 < π i) {Q : Matrix S S ℝ}
     (hQ : Q ∈ Matrix.rowStochastic ℝ S) (i j : S) :
     metropolisS π Q i j = metropolisS π Q j i ∧
@@ -252,8 +285,8 @@ theorem metropolis_choice {π : S → ℝ} (hπ : ∀ i, 0 < π i) {Q : Matrix S
       (0 < Q i j → acceptance π Q (metropolisS π Q) i j = min 1 (testRatio π Q i j)) := by
   sorry
 
-/-- **Barker's choice** (p. 100). `s_ij^(B) = 1` is symmetric and gives `0 ≤ α_ij ≤ 1`; a proposed move
-(`q_ij > 0`) is accepted with probability `r / (1 + r)`, `r` the test ratio. -/
+/-- **Barker's choice** (p. 100). `s_ij^(B) = 1` is symmetric and gives `0 ≤ α_ij ≤ 1`; a proposed
+move (`q_ij > 0`) is accepted with probability `r / (1 + r)`, `r` the test ratio. -/
 theorem barker_choice {π : S → ℝ} (hπ : ∀ i, 0 < π i) {Q : Matrix S S ℝ}
     (hQ : Q ∈ Matrix.rowStochastic ℝ S) (i j : S) :
     barkerS i j = barkerS j i ∧
@@ -262,9 +295,10 @@ theorem barker_choice {π : S → ℝ} (hπ : ∀ i, 0 < π i) {Q : Matrix S S �
         acceptance π Q barkerS i j = testRatio π Q i j / (1 + testRatio π Q i j)) := by
   sorry
 
-/-- **Moves in a fixed sequence** (p. 102). If `π P_k = π` for each of the transition matrices
-`P_1, …, P_d`, then `π` is a stationary distribution of `P = P_1 ⋯ P_d`, the only one if `P` is
-irreducible. The `P_k` need not satisfy the reversibility condition. -/
+/-- **Moves in a fixed sequence** (p. 102). If `π P_k = π` for each of the transition matrices `P_1,
+…, P_d`, then `π` is a stationary distribution of `P = P_1 ⋯ P_d`, the only one if `P` is
+irreducible. The `P_k` need not satisfy the reversibility condition. The statement holds for any
+matrices with `π P_k = π`. -/
 theorem product_method {π : S → ℝ} (hπ : (∀ i, 0 ≤ π i) ∧ ∑ i, π i = 1)
     {Ps : List (Matrix S S ℝ)} (h : ∀ P ∈ Ps, Matrix.vecMul π P = π) :
     Matrix.vecMul π Ps.prod = π ∧
@@ -274,23 +308,43 @@ theorem product_method {π : S → ℝ} (hπ : (∀ i, 0 ≤ π i) ∧ ∑ i, π
 
 variable [MeasurableSpace S] [DiscreteMeasurableSpace S]
 
-/-- **The estimate** (p. 98). For an irreducible chain with stationary distribution `π` and any initial
-distribution, `Î = ∑_{t=1}^N f(X(t)) / N` is asymptotically normally distributed and tends to
-`E_π(f)` in mean square as `N → ∞`. The normal distribution of variance `0` is the constant `0`. -/
+/-- **The estimate** (p. 98). For an irreducible chain with stationary distribution `π` and any
+initial distribution, `Î = ∑_{t=1}^N f(X(t)) / N` is asymptotically normally distributed and tends
+to `E_π(f)` in mean square as `N → ∞`. The variance `v` of the limit is the limit of `N var(Î)`, and
+does not depend on the initial distribution. It may be zero, as for a constant `f`; the limit is
+then the constant zero. -/
 theorem estimate {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducible)
-    {π : S → ℝ} (hπ : (∀ i, 0 ≤ π i) ∧ ∑ i, π i = 1) (hs : Matrix.vecMul π P = π) (f : S → ℝ)
-    {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω} [IsProbabilityMeasure Pr] {μ : S → ℝ}
-    {X : ℕ → Ω → S} (hX : IsMarkovChain Pr μ P X) :
-    (∃ v : ℝ≥0, TendstoInDistribution
-      (fun (N : ℕ) ω ↦ √N * (timeMean (fun t ω ↦ f (X t ω)) N ω - ∑ i, f i * π i))
-      atTop id (fun _ ↦ Pr) (gaussianReal 0 v)) ∧
-    Tendsto (fun N : ℕ ↦ ∫ ω, (timeMean (fun t ω ↦ f (X t ω)) N ω - ∑ i, f i * π i) ^ 2 ∂Pr)
-      atTop (𝓝 0) := by
+    {π : S → ℝ} (hπ : (∀ i, 0 ≤ π i) ∧ ∑ i, π i = 1) (hs : Matrix.vecMul π P = π) (f : S → ℝ) :
+    ∃ v : ℝ≥0, ∀ {Ω : Type u} [MeasurableSpace Ω] {Pr : Measure Ω} [IsProbabilityMeasure Pr]
+      {μ : S → ℝ} {X : ℕ → Ω → S}, IsMarkovChain Pr μ P X →
+        Tendsto (fun N : ℕ ↦ N * Var[timeMean (fun t ω ↦ f (X t ω)) N; Pr]) atTop (𝓝 v) ∧
+        TendstoInDistribution
+          (fun (N : ℕ) ω ↦ √N * (timeMean (fun t ω ↦ f (X t ω)) N ω - ∑ i, f i * π i))
+          atTop id (fun _ ↦ Pr) (gaussianReal 0 v) ∧
+        Tendsto (fun N : ℕ ↦ ∫ ω, (timeMean (fun t ω ↦ f (X t ω)) N ω - ∑ i, f i * π i) ^ 2 ∂Pr)
+          atTop (𝓝 0) := by
   sorry
 
-/-- **Equation (7)** (p. 103). When the chain is set up with a distribution proportional to `π'` in place
-of `π`, the ratio of the means of `f(X(t)) π(X(t)) / π'(X(t))` and of `π(X(t)) / π'(X(t))` tends to
-`E_π(f)` in mean square; `π` and `π'` need only be known up to constants of proportionality. -/
+/-- **Equations (2) and (3)** (p. 99). For functions `f` and `h` of the states of an irreducible
+chain with any initial distribution, and `L ≥ 2` blocks of `K` observations, `s_ȲZ̄` estimates
+`cov(Ȳ, Z̄)`, and for `h = f`, `s²_Ȳ` estimates `var(Ȳ)`: as `K → ∞`, `N E(s_ȲZ̄)` and `N cov(Ȳ,
+Z̄)`, `N = LK`, have the same limit. -/
+theorem equation3 {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducible)
+    {π : S → ℝ} (hπ : (∀ i, 0 ≤ π i) ∧ ∑ i, π i = 1) (hs : Matrix.vecMul π P = π) (f h : S → ℝ) :
+    ∃ c : ℝ, ∀ (Ω : Type u) [MeasurableSpace Ω] (Pr : Measure Ω) [IsProbabilityMeasure Pr]
+      (μ : S → ℝ) (X : ℕ → Ω → S), IsMarkovChain Pr μ P X → ∀ L : ℕ, 2 ≤ L →
+        Tendsto (fun K : ℕ ↦ (L * K : ℝ) *
+          cov[timeMean (fun t ω ↦ f (X t ω)) (L * K), timeMean (fun t ω ↦ h (X t ω)) (L * K); Pr])
+          atTop (𝓝 c) ∧
+        Tendsto (fun K : ℕ ↦ (L * K : ℝ) *
+          ∫ ω, blockCovariance (fun t ω ↦ f (X t ω)) (fun t ω ↦ h (X t ω)) K L ω ∂Pr)
+          atTop (𝓝 c) := by
+  sorry
+
+/-- **Equation (7)** (p. 103). When the chain is set up with a distribution proportional to `π'` in
+place of `π`, the ratio of the means of `f(X(t)) π(X(t)) / π'(X(t))` and of `π(X(t)) / π'(X(t))`
+tends to `E_π(f)` in mean square; `π` and `π'` need only be known up to constants of
+proportionality. -/
 theorem equation7 {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducible)
     {π π' : S → ℝ} (hπ : ∀ i, 0 < π i) (hπ' : ∀ i, 0 < π' i) (hs : Matrix.vecMul π' P = π')
     (f : S → ℝ) {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω} [IsProbabilityMeasure Pr]
@@ -310,10 +364,11 @@ theorem completeKernel_count {Q : Matrix S S ℝ} (hQ : Q ∈ Matrix.rowStochast
 
 end Finite
 
-/-- **The method with densities** (pp. 100-101). For the distribution with density `p`, proposals with
-density `q(x, ·)` and a symmetric `s(x, x')` with `α(x, x') ≤ 1`, the process that moves from `x` to `x'`
-with probability element `q(x, x') α(x, x') dμ(x')`, and stays at `x` otherwise, is a Markov process that
-satisfies the reversibility condition, so the distribution is stationary for it. -/
+/-- **The method with densities** (pp. 100-101). For the distribution with density `p`, proposals
+with density `q(x, ·)` and a symmetric `s(x, x')` with `α(x, x') ≤ 1`, the process that moves from
+`x` to `x'` with probability element `q(x, x') α(x, x') dμ(x')`, and stays at `x` otherwise, is a
+Markov process that satisfies the reversibility condition, so the distribution is stationary for it.
+-/
 theorem density_method {X : Type*} [MeasurableSpace X] {μ : Measure X} [SigmaFinite μ]
     {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ x, p x ≠ ∞)
     {q s : X → X → ℝ≥0∞} (hq : Measurable (Function.uncurry q)) (hq' : ∀ x x', q x x' ≠ ∞)
@@ -329,8 +384,8 @@ open Matrix
 
 variable {m : ℕ}
 
-/-- **The factorization** (p. 106). Every orthogonal `m × m` matrix, `m ≥ 2`, is a product of matrices of
-the form `E'_ij(θ)`. -/
+/-- **The factorization** (p. 106). Every orthogonal `m × m` matrix, `m ≥ 2`, is a product of
+matrices of the form `E'_ij(θ)`. -/
 theorem exists_eq_prod_signedRotation (hm : 2 ≤ m) {H : Matrix (Fin m) (Fin m) ℝ}
     (hH : H ∈ unitaryGroup (Fin m) ℝ) :
     ∃ l : List (Matrix (Fin m) (Fin m) ℝ),
@@ -338,9 +393,10 @@ theorem exists_eq_prod_signedRotation (hm : 2 ≤ m) {H : Matrix (Fin m) (Fin m)
         E = signedRotation i j r ε θ) ∧ H = l.prod := by
   sorry
 
-/-- **Averages over the orthogonal group** (pp. 105-106). Let `H(t+1) = E'(t) H(t)`, with independent
-random matrices `E'(t)` of the form `E'_ij(θ)` and any orthogonal matrix `H(0) = H₀`. For a continuous
-`f`, `Ĵ = ∑_{t=1}^N f{H(t)} / N` tends to `J = ∫_{O(m)} f(H) {dH}` in mean square. -/
+/-- **Averages over the orthogonal group** (pp. 105-106). Let `H(t+1) = E'(t) H(t)`, with
+independent random matrices `E'(t)` of the form `E'_ij(θ)` and any orthogonal matrix `H(0) = H₀`.
+For a continuous `f`, `Ĵ = ∑_{t=1}^N f{H(t)} / N` tends to `J = ∫_{O(m)} f(H) {dH}` in mean square.
+The paper puts no condition on `f`. -/
 theorem orthogonal_estimate (hm : 2 ≤ m) {μ : Measure (unitaryGroup (Fin m) ℝ)}
     [IsProbabilityMeasure μ] [μ.IsMulLeftInvariant] {f : unitaryGroup (Fin m) ℝ → ℝ}
     (hf : Continuous f) {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω} [IsProbabilityMeasure Pr]
@@ -351,10 +407,11 @@ theorem orthogonal_estimate (hm : 2 ≤ m) {μ : Measure (unitaryGroup (Fin m) �
       (𝓝 0) := by
   sorry
 
-/-- **The error bound** (p. 106), corrected. The exact matrices satisfy `H(t+1) = E(t) H(t)`, with `H(0)`
-and `E(t)` orthogonal, and the computed ones `H(t) + H_e(t)` and `E(t) + E_e(t)` satisfy
-`H(t+1) + H_e(t+1) = (E(t) + E_e(t)) (H(t) + H_e(t)) + F(t)`. If `‖E_e(t)‖ + ‖F(t)‖ ≤ k` for all `t`, then
-`‖H_e(t)‖ ≤ (1 + k)^t (1 + ‖H_e(0)‖) - 1`. The paper prints `(1 + k)^t - 1 + ‖H_e(0)‖`. -/
+/-- **The error bound** (p. 106), corrected. The exact matrices satisfy `H(t+1) = E(t) H(t)`, with
+`H(0)` and `E(t)` orthogonal, and the computed ones `H(t) + H_e(t)` and `E(t) + E_e(t)` satisfy
+`H(t+1) + H_e(t+1) = (E(t) + E_e(t)) (H(t) + H_e(t)) + F(t)`. If `‖E_e(t)‖ + ‖F(t)‖ ≤ k` for all
+`t`, then `‖H_e(t)‖ ≤ (1 + k)^t (1 + ‖H_e(0)‖) - 1`. The paper prints `(1 + k)^t - 1 + ‖H_e(0)‖`,
+and `E_c(t)` for `E_e(t)` in the condition on `k`. -/
 theorem error_bound {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) ℝ}
     (h0 : H 0 ∈ unitaryGroup (Fin m) ℝ) (hE : ∀ t, E t ∈ unitaryGroup (Fin m) ℝ)
     (hH : ∀ t, H (t + 1) = E t * H t)
@@ -363,10 +420,11 @@ theorem error_bound {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) ℝ}
     euclideanNorm (He t) ≤ (1 + k) ^ t * (1 + euclideanNorm (He 0)) - 1 := by
   sorry
 
-/-- **Independent orthogonal vectors** (p. 108). A Gram-Schmidt orthonormalization of `k ≤ m` vectors of
-`m` independent standard normal variates gives vectors that are orthonormal with probability one, with
-a joint distribution that is unchanged by every orthogonal transformation: it is the distribution of
-the first `k` columns of a random orthogonal matrix. -/
+/-- **Independent orthogonal vectors** (p. 108). A Gram-Schmidt orthonormalization of `k ≤ m`
+vectors of `m` independent standard normal variates gives vectors that are orthonormal with
+probability one, with a joint distribution that is unchanged by every orthogonal transformation: it
+is the distribution of the first `k` columns of a random orthogonal matrix with distribution `{dH}`.
+-/
 theorem gramSchmidt_method {k : ℕ} (hk : k ≤ m) {μ : Measure (unitaryGroup (Fin m) ℝ)}
     [IsProbabilityMeasure μ] [μ.IsMulLeftInvariant] {Ω : Type*} [MeasurableSpace Ω]
     {Pr : Measure Ω} [IsProbabilityMeasure Pr] {x : Fin k → Fin m → Ω → ℝ}

@@ -5,6 +5,7 @@ public import Hastings1970.DependentSamples.GeneralStates
 public import Hastings1970.DependentSamples.ImportanceSampling
 public import Hastings1970.DependentSamples.Multidimensional
 public import Hastings1970.DependentSamples.TransitionMatrix
+public import Hastings1970.DependentSamples.VarianceEstimates
 public import Hastings1970.OrthogonalMatrices.Averages
 public import Hastings1970.OrthogonalMatrices.IndependentSamples
 public import Hastings1970.OrthogonalMatrices.Rotations
@@ -22,12 +23,14 @@ namespace Hastings1970Challenge
 open Finset Filter Topology MeasureTheory ProbabilityTheory Hastings1970
 open scoped ENNReal NNReal
 
+universe u
+
 section Finite
 
 variable {S : Type*} [Fintype S] [DecidableEq S]
 
-/-- **Equation (6)** (pp. 99-100). For a distribution `π` with `π_i > 0`, any transition matrix `Q` and
-any symmetric `s_ij`, the matrix `P` of (5) and (6) satisfies the reversibility condition (4),
+/-- **Equation (6)** (pp. 99-100). For a distribution `π` with `π_i > 0`, any transition matrix `Q`
+and any symmetric `s_ij`, the matrix `P` of (5) and (6) satisfies the reversibility condition (4),
 `π_i p_ij = π_j p_ji`. -/
 theorem equation6 {π : S → ℝ} (hπ : ∀ i, 0 < π i) {Q : Matrix S S ℝ}
     (hQ : Q ∈ Matrix.rowStochastic ℝ S) {s : S → S → ℝ} (hs : ∀ i j, s i j = s j i) (i j : S) :
@@ -47,8 +50,8 @@ theorem hastings_method {π : S → ℝ} (hπ : ∀ i, 0 < π i) (hπ1 : ∑ i, 
           Matrix.vecMul π' (transitionMatrix Q (acceptance π Q s)) = π' → π' = π) :=
   Hastings1970.hastings_method hπ hπ1 hQ hs hα
 
-/-- **Metropolis's choice** (p. 100). `s_ij^(M)` is symmetric and gives `0 ≤ α_ij ≤ 1`; a proposed move
-(`q_ij > 0`) is accepted with probability `min(1, r)`, `r` the test ratio. -/
+/-- **Metropolis's choice** (p. 100). `s_ij^(M)` is symmetric and gives `0 ≤ α_ij ≤ 1`; a proposed
+move (`q_ij > 0`) is accepted with probability `min(1, r)`, `r` the test ratio. -/
 theorem metropolis_choice {π : S → ℝ} (hπ : ∀ i, 0 < π i) {Q : Matrix S S ℝ}
     (hQ : Q ∈ Matrix.rowStochastic ℝ S) (i j : S) :
     metropolisS π Q i j = metropolisS π Q j i ∧
@@ -56,8 +59,8 @@ theorem metropolis_choice {π : S → ℝ} (hπ : ∀ i, 0 < π i) {Q : Matrix S
       (0 < Q i j → acceptance π Q (metropolisS π Q) i j = min 1 (testRatio π Q i j)) :=
   Hastings1970.metropolis_choice hπ hQ i j
 
-/-- **Barker's choice** (p. 100). `s_ij^(B) = 1` is symmetric and gives `0 ≤ α_ij ≤ 1`; a proposed move
-(`q_ij > 0`) is accepted with probability `r / (1 + r)`, `r` the test ratio. -/
+/-- **Barker's choice** (p. 100). `s_ij^(B) = 1` is symmetric and gives `0 ≤ α_ij ≤ 1`; a proposed
+move (`q_ij > 0`) is accepted with probability `r / (1 + r)`, `r` the test ratio. -/
 theorem barker_choice {π : S → ℝ} (hπ : ∀ i, 0 < π i) {Q : Matrix S S ℝ}
     (hQ : Q ∈ Matrix.rowStochastic ℝ S) (i j : S) :
     barkerS i j = barkerS j i ∧
@@ -66,9 +69,10 @@ theorem barker_choice {π : S → ℝ} (hπ : ∀ i, 0 < π i) {Q : Matrix S S �
         acceptance π Q barkerS i j = testRatio π Q i j / (1 + testRatio π Q i j)) :=
   Hastings1970.barker_choice hπ hQ i j
 
-/-- **Moves in a fixed sequence** (p. 102). If `π P_k = π` for each of the transition matrices
-`P_1, …, P_d`, then `π` is a stationary distribution of `P = P_1 ⋯ P_d`, the only one if `P` is
-irreducible. The `P_k` need not satisfy the reversibility condition. -/
+/-- **Moves in a fixed sequence** (p. 102). If `π P_k = π` for each of the transition matrices `P_1,
+…, P_d`, then `π` is a stationary distribution of `P = P_1 ⋯ P_d`, the only one if `P` is
+irreducible. The `P_k` need not satisfy the reversibility condition. The statement holds for any
+matrices with `π P_k = π`. -/
 theorem product_method {π : S → ℝ} (hπ : (∀ i, 0 ≤ π i) ∧ ∑ i, π i = 1)
     {Ps : List (Matrix S S ℝ)} (h : ∀ P ∈ Ps, Matrix.vecMul π P = π) :
     Matrix.vecMul π Ps.prod = π ∧
@@ -78,23 +82,43 @@ theorem product_method {π : S → ℝ} (hπ : (∀ i, 0 ≤ π i) ∧ ∑ i, π
 
 variable [MeasurableSpace S] [DiscreteMeasurableSpace S]
 
-/-- **The estimate** (p. 98). For an irreducible chain with stationary distribution `π` and any initial
-distribution, `Î = ∑_{t=1}^N f(X(t)) / N` is asymptotically normally distributed and tends to
-`E_π(f)` in mean square as `N → ∞`. The normal distribution of variance `0` is the constant `0`. -/
+/-- **The estimate** (p. 98). For an irreducible chain with stationary distribution `π` and any
+initial distribution, `Î = ∑_{t=1}^N f(X(t)) / N` is asymptotically normally distributed and tends
+to `E_π(f)` in mean square as `N → ∞`. The variance `v` of the limit is the limit of `N var(Î)`, and
+does not depend on the initial distribution. It may be zero, as for a constant `f`; the limit is
+then the constant zero. -/
 theorem estimate {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducible)
-    {π : S → ℝ} (hπ : (∀ i, 0 ≤ π i) ∧ ∑ i, π i = 1) (hs : Matrix.vecMul π P = π) (f : S → ℝ)
-    {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω} [IsProbabilityMeasure Pr] {μ : S → ℝ}
-    {X : ℕ → Ω → S} (hX : IsMarkovChain Pr μ P X) :
-    (∃ v : ℝ≥0, TendstoInDistribution
-      (fun (N : ℕ) ω ↦ √N * (timeMean (fun t ω ↦ f (X t ω)) N ω - ∑ i, f i * π i))
-      atTop id (fun _ ↦ Pr) (gaussianReal 0 v)) ∧
-    Tendsto (fun N : ℕ ↦ ∫ ω, (timeMean (fun t ω ↦ f (X t ω)) N ω - ∑ i, f i * π i) ^ 2 ∂Pr)
-      atTop (𝓝 0) :=
-  Hastings1970.estimate hP hirr ⟨hπ.1, hπ.2, hs⟩ f hX
+    {π : S → ℝ} (hπ : (∀ i, 0 ≤ π i) ∧ ∑ i, π i = 1) (hs : Matrix.vecMul π P = π) (f : S → ℝ) :
+    ∃ v : ℝ≥0, ∀ {Ω : Type u} [MeasurableSpace Ω] {Pr : Measure Ω} [IsProbabilityMeasure Pr]
+      {μ : S → ℝ} {X : ℕ → Ω → S}, IsMarkovChain Pr μ P X →
+        Tendsto (fun N : ℕ ↦ N * Var[timeMean (fun t ω ↦ f (X t ω)) N; Pr]) atTop (𝓝 v) ∧
+        TendstoInDistribution
+          (fun (N : ℕ) ω ↦ √N * (timeMean (fun t ω ↦ f (X t ω)) N ω - ∑ i, f i * π i))
+          atTop id (fun _ ↦ Pr) (gaussianReal 0 v) ∧
+        Tendsto (fun N : ℕ ↦ ∫ ω, (timeMean (fun t ω ↦ f (X t ω)) N ω - ∑ i, f i * π i) ^ 2 ∂Pr)
+          atTop (𝓝 0) :=
+  Hastings1970.estimate hP hirr ⟨hπ.1, hπ.2, hs⟩ f
 
-/-- **Equation (7)** (p. 103). When the chain is set up with a distribution proportional to `π'` in place
-of `π`, the ratio of the means of `f(X(t)) π(X(t)) / π'(X(t))` and of `π(X(t)) / π'(X(t))` tends to
-`E_π(f)` in mean square; `π` and `π'` need only be known up to constants of proportionality. -/
+/-- **Equations (2) and (3)** (p. 99). For functions `f` and `h` of the states of an irreducible
+chain with any initial distribution, and `L ≥ 2` blocks of `K` observations, `s_ȲZ̄` estimates
+`cov(Ȳ, Z̄)`, and for `h = f`, `s²_Ȳ` estimates `var(Ȳ)`: as `K → ∞`, `N E(s_ȲZ̄)` and `N cov(Ȳ,
+Z̄)`, `N = LK`, have the same limit. -/
+theorem equation3 {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducible)
+    {π : S → ℝ} (hπ : (∀ i, 0 ≤ π i) ∧ ∑ i, π i = 1) (hs : Matrix.vecMul π P = π) (f h : S → ℝ) :
+    ∃ c : ℝ, ∀ (Ω : Type u) [MeasurableSpace Ω] (Pr : Measure Ω) [IsProbabilityMeasure Pr]
+      (μ : S → ℝ) (X : ℕ → Ω → S), IsMarkovChain Pr μ P X → ∀ L : ℕ, 2 ≤ L →
+        Tendsto (fun K : ℕ ↦ (L * K : ℝ) *
+          cov[timeMean (fun t ω ↦ f (X t ω)) (L * K), timeMean (fun t ω ↦ h (X t ω)) (L * K); Pr])
+          atTop (𝓝 c) ∧
+        Tendsto (fun K : ℕ ↦ (L * K : ℝ) *
+          ∫ ω, blockCovariance (fun t ω ↦ f (X t ω)) (fun t ω ↦ h (X t ω)) K L ω ∂Pr)
+          atTop (𝓝 c) :=
+  Hastings1970.chain_blockCovariance hP hirr ⟨hπ.1, hπ.2, hs⟩ f h
+
+/-- **Equation (7)** (p. 103). When the chain is set up with a distribution proportional to `π'` in
+place of `π`, the ratio of the means of `f(X(t)) π(X(t)) / π'(X(t))` and of `π(X(t)) / π'(X(t))`
+tends to `E_π(f)` in mean square; `π` and `π'` need only be known up to constants of
+proportionality. -/
 theorem equation7 {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducible)
     {π π' : S → ℝ} (hπ : ∀ i, 0 < π i) (hπ' : ∀ i, 0 < π' i) (hs : Matrix.vecMul π' P = π')
     (f : S → ℝ) {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω} [IsProbabilityMeasure Pr]
@@ -114,10 +138,11 @@ theorem completeKernel_count {Q : Matrix S S ℝ} (hQ : Q ∈ Matrix.rowStochast
 
 end Finite
 
-/-- **The method with densities** (pp. 100-101). For the distribution with density `p`, proposals with
-density `q(x, ·)` and a symmetric `s(x, x')` with `α(x, x') ≤ 1`, the process that moves from `x` to `x'`
-with probability element `q(x, x') α(x, x') dμ(x')`, and stays at `x` otherwise, is a Markov process that
-satisfies the reversibility condition, so the distribution is stationary for it. -/
+/-- **The method with densities** (pp. 100-101). For the distribution with density `p`, proposals
+with density `q(x, ·)` and a symmetric `s(x, x')` with `α(x, x') ≤ 1`, the process that moves from
+`x` to `x'` with probability element `q(x, x') α(x, x') dμ(x')`, and stays at `x` otherwise, is a
+Markov process that satisfies the reversibility condition, so the distribution is stationary for it.
+-/
 theorem density_method {X : Type*} [MeasurableSpace X] {μ : Measure X} [SigmaFinite μ]
     {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ x, p x ≠ ∞)
     {q s : X → X → ℝ≥0∞} (hq : Measurable (Function.uncurry q)) (hq' : ∀ x x', q x x' ≠ ∞)
@@ -133,8 +158,8 @@ open Matrix
 
 variable {m : ℕ}
 
-/-- **The factorization** (p. 106). Every orthogonal `m × m` matrix, `m ≥ 2`, is a product of matrices of
-the form `E'_ij(θ)`. -/
+/-- **The factorization** (p. 106). Every orthogonal `m × m` matrix, `m ≥ 2`, is a product of
+matrices of the form `E'_ij(θ)`. -/
 theorem exists_eq_prod_signedRotation (hm : 2 ≤ m) {H : Matrix (Fin m) (Fin m) ℝ}
     (hH : H ∈ unitaryGroup (Fin m) ℝ) :
     ∃ l : List (Matrix (Fin m) (Fin m) ℝ),
@@ -142,9 +167,10 @@ theorem exists_eq_prod_signedRotation (hm : 2 ≤ m) {H : Matrix (Fin m) (Fin m)
         E = signedRotation i j r ε θ) ∧ H = l.prod :=
   Hastings1970.exists_eq_prod_signedRotation hm hH
 
-/-- **Averages over the orthogonal group** (pp. 105-106). Let `H(t+1) = E'(t) H(t)`, with independent
-random matrices `E'(t)` of the form `E'_ij(θ)` and any orthogonal matrix `H(0) = H₀`. For a continuous
-`f`, `Ĵ = ∑_{t=1}^N f{H(t)} / N` tends to `J = ∫_{O(m)} f(H) {dH}` in mean square. -/
+/-- **Averages over the orthogonal group** (pp. 105-106). Let `H(t+1) = E'(t) H(t)`, with
+independent random matrices `E'(t)` of the form `E'_ij(θ)` and any orthogonal matrix `H(0) = H₀`.
+For a continuous `f`, `Ĵ = ∑_{t=1}^N f{H(t)} / N` tends to `J = ∫_{O(m)} f(H) {dH}` in mean square.
+The paper puts no condition on `f`. -/
 theorem orthogonal_estimate (hm : 2 ≤ m) {μ : Measure (unitaryGroup (Fin m) ℝ)}
     [IsProbabilityMeasure μ] [μ.IsMulLeftInvariant] {f : unitaryGroup (Fin m) ℝ → ℝ}
     (hf : Continuous f) {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω} [IsProbabilityMeasure Pr]
@@ -155,10 +181,11 @@ theorem orthogonal_estimate (hm : 2 ≤ m) {μ : Measure (unitaryGroup (Fin m) �
       (𝓝 0) :=
   Hastings1970.orthogonal_estimate hm hf hE hind H₀ h0 hH
 
-/-- **The error bound** (p. 106), corrected. The exact matrices satisfy `H(t+1) = E(t) H(t)`, with `H(0)`
-and `E(t)` orthogonal, and the computed ones `H(t) + H_e(t)` and `E(t) + E_e(t)` satisfy
-`H(t+1) + H_e(t+1) = (E(t) + E_e(t)) (H(t) + H_e(t)) + F(t)`. If `‖E_e(t)‖ + ‖F(t)‖ ≤ k` for all `t`, then
-`‖H_e(t)‖ ≤ (1 + k)^t (1 + ‖H_e(0)‖) - 1`. The paper prints `(1 + k)^t - 1 + ‖H_e(0)‖`. -/
+/-- **The error bound** (p. 106), corrected. The exact matrices satisfy `H(t+1) = E(t) H(t)`, with
+`H(0)` and `E(t)` orthogonal, and the computed ones `H(t) + H_e(t)` and `E(t) + E_e(t)` satisfy
+`H(t+1) + H_e(t+1) = (E(t) + E_e(t)) (H(t) + H_e(t)) + F(t)`. If `‖E_e(t)‖ + ‖F(t)‖ ≤ k` for all
+`t`, then `‖H_e(t)‖ ≤ (1 + k)^t (1 + ‖H_e(0)‖) - 1`. The paper prints `(1 + k)^t - 1 + ‖H_e(0)‖`,
+and `E_c(t)` for `E_e(t)` in the condition on `k`. -/
 theorem error_bound {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) ℝ}
     (h0 : H 0 ∈ unitaryGroup (Fin m) ℝ) (hE : ∀ t, E t ∈ unitaryGroup (Fin m) ℝ)
     (hH : ∀ t, H (t + 1) = E t * H t)
@@ -167,10 +194,11 @@ theorem error_bound {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) ℝ}
     euclideanNorm (He t) ≤ (1 + k) ^ t * (1 + euclideanNorm (He 0)) - 1 :=
   Hastings1970.error_bound ⟨h0, hE, hH, hHe⟩ hk t
 
-/-- **Independent orthogonal vectors** (p. 108). A Gram-Schmidt orthonormalization of `k ≤ m` vectors of
-`m` independent standard normal variates gives vectors that are orthonormal with probability one, with
-a joint distribution that is unchanged by every orthogonal transformation: it is the distribution of
-the first `k` columns of a random orthogonal matrix. -/
+/-- **Independent orthogonal vectors** (p. 108). A Gram-Schmidt orthonormalization of `k ≤ m`
+vectors of `m` independent standard normal variates gives vectors that are orthonormal with
+probability one, with a joint distribution that is unchanged by every orthogonal transformation: it
+is the distribution of the first `k` columns of a random orthogonal matrix with distribution `{dH}`.
+-/
 theorem gramSchmidt_method {k : ℕ} (hk : k ≤ m) {μ : Measure (unitaryGroup (Fin m) ℝ)}
     [IsProbabilityMeasure μ] [μ.IsMulLeftInvariant] {Ω : Type*} [MeasurableSpace Ω]
     {Pr : Measure Ω} [IsProbabilityMeasure Pr] {x : Fin k → Fin m → Ω → ℝ}

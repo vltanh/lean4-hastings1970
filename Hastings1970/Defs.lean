@@ -10,14 +10,15 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.WithDensity
 public import Mathlib.Probability.Moments.Covariance
+public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.UniformOn
 
 /-! # The definitions of the Challenge
 
 The definitions that the Challenge states its theorems with, between the markers of
 `scripts/sync_challenge_defs.py`, which copies them word for word into the Challenge,
-`palomar/Hastings1970/Challenge.lean`. This module imports exactly what the Challenge imports, all of
-it from Mathlib. -/
+`palomar/Hastings1970/Challenge.lean`. This module imports exactly what the Challenge imports, all
+of it from Mathlib. -/
 
 @[expose] public section
 
@@ -32,12 +33,14 @@ section Finite
 
 variable {S : Type*} [Fintype S] [DecidableEq S]
 
-/-- The test ratio `(π_j q_ji) / (π_i q_ij)` of a move from `i` to `j` (Section 2.2). -/
+/-- The test ratio `(π_j q_ji) / (π_i q_ij)` of a move from `i` to `j` (Section 2.2). When
+`q_ij = 0` the move is never proposed, and the value is `0`. -/
 noncomputable def testRatio (π : S → ℝ) (Q : Matrix S S ℝ) (i j : S) : ℝ :=
   (π j * Q j i) / (π i * Q i j)
 
 /-- Equation (6): the acceptance probability `α_ij = s_ij / (1 + (π_i q_ij) / (π_j q_ji))`. When
-`q_ji = 0` the ratio in the denominator is infinite, and `α_ij = 0`. -/
+`q_ji = 0 < q_ij` the ratio in the denominator is infinite, so `α_ij = 0`; when both are `0` the
+move is never proposed, and the value does not matter. -/
 noncomputable def acceptance (π : S → ℝ) (Q : Matrix S S ℝ) (s : S → S → ℝ) (i j : S) : ℝ :=
   if Q j i = 0 then 0 else s i j / (1 + (π i * Q i j) / (π j * Q j i))
 
@@ -47,8 +50,8 @@ noncomputable def transitionMatrix (Q : Matrix S S ℝ) (α : S → S → ℝ) :
   Matrix.of fun i j ↦
     if i = j then 1 - ∑ k ∈ univ.erase i, Q i k * α i k else Q i j * α i j
 
-/-- Metropolis's choice of `s_ij` (Section 2.2): `1 + (π_i q_ij) / (π_j q_ji)` when the test ratio is
-at least one, and `1 + (π_j q_ji) / (π_i q_ij)` otherwise. -/
+/-- Metropolis's choice of `s_ij` (Section 2.2): `1 + (π_i q_ij) / (π_j q_ji)` when the test ratio
+is at least one, and `1 + (π_j q_ji) / (π_i q_ij)` otherwise. -/
 noncomputable def metropolisS (π : S → ℝ) (Q : Matrix S S ℝ) (i j : S) : ℝ :=
   if 1 ≤ testRatio π Q i j then 1 + (π i * Q i j) / (π j * Q j i)
   else 1 + (π j * Q j i) / (π i * Q i j)
@@ -56,9 +59,9 @@ noncomputable def metropolisS (π : S → ℝ) (Q : Matrix S S ℝ) (i j : S) : 
 /-- Barker's choice of `s_ij` (Section 2.2): `s_ij = 1`. -/
 def barkerS (_ _ : S) : ℝ := 1
 
-/-- The process `X` on the probability space `(Ω, Pr)` is a Markov chain with initial distribution `μ`
-and transition matrix `P`: it follows the path `x_0, …, x_N` with probability
-`μ(x_0) p(x_0, x_1) ⋯ p(x_{N-1}, x_N)`. -/
+/-- The process `X` on the probability space `(Ω, Pr)` is a Markov chain with initial distribution
+`μ` and transition matrix `P`: it follows the path `x_0, …, x_N` with probability `μ(x_0) p(x_0,
+x_1) ⋯ p(x_{N-1}, x_N)`. -/
 def IsMarkovChain {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace S] (Pr : Measure Ω)
     (μ : S → ℝ) (P : Matrix S S ℝ) (X : ℕ → Ω → S) : Prop :=
   (∀ t, Measurable (X t)) ∧
@@ -71,6 +74,17 @@ end Finite
 mean of the process `f(X(t))`. -/
 noncomputable def timeMean {Ω : Type*} (Y : ℕ → Ω → ℝ) (N : ℕ) (ω : Ω) : ℝ :=
   (∑ t ∈ Icc 1 N, Y t ω) / N
+
+/-- The mean `Ȳ_i` of the block `i` of `K` consecutive observations; the blocks are numbered from
+`0`, so that the block `i` has the observations `Y(iK + 1), …, Y(iK + K)`. -/
+noncomputable def blockMean {Ω : Type*} (Y : ℕ → Ω → ℝ) (K i : ℕ) (ω : Ω) : ℝ :=
+  (∑ t ∈ Icc 1 K, Y (i * K + t) ω) / K
+
+/-- The estimate (3), `s_ȲZ̄ = ∑_{i=1}^L (Ȳ_i - Ȳ) (Z̄_i - Z̄) / (L (L - 1))`, from `L` blocks of
+`K` consecutive observations. For `Z = Y` it is the estimate (2), `s²_Ȳ`. -/
+noncomputable def blockCovariance {Ω : Type*} (Y Z : ℕ → Ω → ℝ) (K L : ℕ) (ω : Ω) : ℝ :=
+  (∑ i ∈ range L, (blockMean Y K i ω - timeMean Y (L * K) ω) *
+    (blockMean Z K i ω - timeMean Z (L * K) ω)) / (L * (L - 1))
 
 section Ratio
 
@@ -100,7 +114,8 @@ probability `α(x, x')`: the probability element `q(x, x') α(x, x') dμ(x')` (S
 noncomputable def acceptedMoves (μ : Measure X) [SFinite μ] (q α : X → X → ℝ≥0∞) : Kernel X X :=
   Kernel.withDensity (Kernel.const X μ) fun x x' ↦ q x x' * α x x'
 
-/-- Equation (6) for densities: `α(x, x') = s(x, x') / (1 + {π(x) q(x, x')} / {π(x') q(x', x)})`. -/
+/-- Equation (6) for densities: `α(x, x') = s(x, x') / (1 + {π(x) q(x, x')} / {π(x') q(x', x)})`.
+When both products are zero, `0 / 0 = 0` and `α = s`; such moves are never made. -/
 noncomputable def densityAcceptance (p : X → ℝ≥0∞) (q s : X → X → ℝ≥0∞) (x x' : X) : ℝ≥0∞ :=
   s x x' / (1 + (p x * q x x') / (p x' * q x' x))
 
@@ -118,8 +133,8 @@ noncomputable def rotation (i j : Fin m) (θ : ℝ) : Matrix (Fin m) (Fin m) ℝ
     else if a = j ∧ b = i then -Real.sin θ else if a = j ∧ b = j then Real.cos θ
     else if a = b then 1 else 0
 
-/-- The matrix `E'_ij(θ)` (Section 3): `E_ij(θ)` with its row `r` multiplied by `ε`, where `r` is `i`
-or `j` and `ε` is `1` or `-1`. -/
+/-- The matrix `E'_ij(θ)` (Section 3): `E_ij(θ)` with its row `r` multiplied by `ε`, where `r` is
+`i` or `j` and `ε` is `1` or `-1`. -/
 noncomputable def signedRotation (i j r : Fin m) (ε θ : ℝ) : Matrix (Fin m) (Fin m) ℝ :=
   Matrix.of fun a b ↦ (if a = r then ε else 1) * rotation i j θ a b
 
@@ -135,7 +150,8 @@ open Matrix
 
 variable {m k : ℕ}
 
-/-- A unitary matrix as an element of the group; the value for other matrices is irrelevant. -/
+/-- A unitary matrix as an element of the group. It is used for the matrices `E_ij(θ)`, `E'_ij(θ)`
+and `U'_ij(θ, φ)` with `i ≠ j`, which are unitary; the value for other matrices is irrelevant. -/
 noncomputable def toUnitary {𝕜 : Type*} [RCLike 𝕜] (A : Matrix (Fin m) (Fin m) 𝕜) :
     unitaryGroup (Fin m) 𝕜 :=
   open scoped Classical in if h : A ∈ unitaryGroup (Fin m) 𝕜 then ⟨A, h⟩ else 1
@@ -148,16 +164,17 @@ noncomputable def pairLaw (m : ℕ) : Measure (Fin m × Fin m) :=
   uniformOn {p : Fin m × Fin m | p.1 ≠ p.2}
 
 /-- The distribution of `E'_ij(θ)`: `(i, j)` selected at random with `i ≠ j`, `θ` from the uniform
-distribution on `[0, 2π]`, the row `r` one of `i` and `j`, each with probability `1/2`, and the sign `1`
-or `-1` selected at random. -/
+distribution on `[0, 2π]`, the row `r` one of `i` and `j`, each with probability `1/2`, and the sign
+`1` or `-1`, each with probability `1/2`, all independent. -/
 noncomputable def signedRotationLaw (m : ℕ) : Measure (unitaryGroup (Fin m) ℝ) :=
   (((pairLaw m).prod angleLaw).prod
     ((uniformOn (Set.univ : Set Bool)).prod (uniformOn (Set.univ : Set Bool)))).map fun z ↦
       toUnitary (signedRotation z.1.1.1 z.1.1.2 (if z.2.1 then z.1.1.1 else z.1.1.2)
         (if z.2.2 then 1 else -1) z.1.2)
 
-/-- The distribution of the first `k` columns of a random orthogonal matrix with distribution `μ`: the
-invariant distribution on the `m × k` matrices with orthonormal columns. -/
+/-- The distribution of the first `k` columns of a random orthogonal matrix with distribution `μ`.
+When `μ` is the invariant measure, this is the invariant distribution on the `m × k` matrices with
+orthonormal columns. -/
 noncomputable def frameLaw (hk : k ≤ m) (μ : Measure (unitaryGroup (Fin m) ℝ)) :
     Measure (Matrix (Fin m) (Fin k) ℝ) :=
   μ.map fun H ↦ H.1.submatrix id (Fin.castLE hk)

@@ -23,6 +23,7 @@
 1:ratios	claim	1	2.2:testratio
 1:conditional	claim	1
 # Section 2.1 (pp. 98-99)
+2.1:transition	claim	0
 2.1:unique	claim	0
 2.1:clt	cited	0
 2.1:meansquare	cited	0
@@ -36,6 +37,7 @@
 2.1:spectral	cited	0
 2.1:chain-spectral	claim	0
 eq:1	cited	0
+2.1:bias	claim	0
 eq:2	equation	0
 2.1:chisquared	claim	0
 eq:3	equation	0
@@ -63,6 +65,7 @@ eq:6	equation	0
 2.2:metropolis-densities	claim	1	2.2:densities
 2.2:handscomb	cited	0
 2.2:handscomb-irreversible	cited	0
+2.2:handscomb-example	claim	0
 # Section 2.3 (p. 101)
 2.3:poisson-proposal	claim	0
 2.3:poisson-ratios	claim	0
@@ -79,10 +82,12 @@ eq:6	equation	0
 2.4:alltimes	claim	0
 2.4:product-densities	claim	0
 2.4:order	claim	1	2.4:product-densities
+2.4:order-ratios	claim	0
 2.4:gamma-order	claim	0
 # Section 2.5 (p. 103)
 2.5:proportional	claim	1
 eq:7	equation	1	2.1:meansquare,2.5:proportional
+2.5:unnormalized	claim	1	2.1:meansquare
 2.5:denominator	claim	1	2.1:meansquare
 2.5:ratio-formula	cited	0
 2.5:ratiovariance	claim	1	2.5:ratio-formula
@@ -91,6 +96,7 @@ eq:7	equation	1	2.1:meansquare,2.5:proportional
 # Section 2.6 (pp. 103-105)
 2.6:factors	claim	1	1:factorize
 2.6:realization	claim	1	1:factorize
+2.6:realization-chain	claim	1	2.6:realization
 2.6:missed	claim	0
 # Section 3 (pp. 105-108)
 3:rotation	claim	0
@@ -98,7 +104,8 @@ eq:7	equation	1	2.1:meansquare,2.5:proportional
 3:invariant	claim	1
 3:symmetric-steps	claim	0
 3:annihilation	claim	1
-3:factorization	claim	1	3:annihilation,3:rotation
+3:orthogonal-corner	claim	0
+3:factorization	claim	1	3:annihilation,3:orthogonal-corner,3:rotation
 3:factorization-special	claim	1	3:annihilation,3:rotation
 3:estimate	claim	1	3:invariant,3:factorization,3:signed-rotation
 3:estimate-special	claim	1	3:invariant,3:factorization-special,3:rotation
@@ -121,6 +128,7 @@ eq:7	equation	1	2.1:meansquare,2.5:proportional
 3:unitary-estimate	claim	1	3:invariant,3:unitary-factorization,3:unitary-rotation
 3:group	claim	0
 3:marginal	claim	1	2.4:product-densities
+3:average	claim	0
 3:gramschmidt-equivariant	claim	0
 3:gramschmidt	claim	1	3:gramschmidt-equivariant,3:frames-law
 3:operations-rotation	claim	0
