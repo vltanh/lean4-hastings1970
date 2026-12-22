@@ -158,16 +158,18 @@ theorem equation7 (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducibl
   set I := weightedMean π f with hI
   let g : S → ℝ := fun i ↦ (f i - I) * π i / π' i
   obtain ⟨c, hc, hcF⟩ := exists_pos_le (F := fun i ↦ π i / π' i) fun i ↦ div_pos (hπ i) (hπ' i)
-  -- the mean of `g` is zero
+  -- the mean of `g` is zero, since `I` is the ratio of the means
   have hg : ∑ i, g i * (π' i / ∑ j, π' j) = 0 := by
-    have h1 : ∑ i, g i * π' i = 0 := by
-      have h2 : 0 < ∑ i, π i := sum_pos (fun i _ ↦ hπ i) univ_nonempty
-      have h3 (i : S) : g i * π' i = f i * π i - I * π i := by
-        have := (hπ' i).ne'
-        simp only [g]; field_simp
-      simp only [h3, sum_sub_distrib, ← mul_sum, hI, weightedMean]
-      rw [div_mul_cancel₀ _ h2.ne', sub_self]
-    rw [sum_mul_normalize, weightedMean, h1, zero_div]
+    have h1 : 0 < weightedMean π' fun i ↦ π i / π' i :=
+      div_pos (sum_pos (fun i _ ↦ mul_pos (div_pos (hπ i) (hπ' i)) (hπ' i)) univ_nonempty)
+        (sum_pos (fun i _ ↦ hπ' i) univ_nonempty)
+    have h2 : weightedMean π' g = weightedMean π' (fun i ↦ f i * π i / π' i) -
+        I * weightedMean π' fun i ↦ π i / π' i := by
+      simp only [weightedMean]
+      rw [← mul_div_assoc, ← sub_div, mul_sum, ← sum_sub_distrib]
+      congr 1
+      exact sum_congr rfl fun i _ ↦ by simp only [g]; ring
+    rw [sum_mul_normalize, h2, hI, weightedMean_ratio hπ' f, div_mul_cancel₀ _ h1.ne', sub_self]
   have hlim := (External.Chung1960.tendsto_meanSquare_timeMean hP hirr
     (isStationary_normalize hπ' hs) g hX).const_mul (1 / c ^ 2)
   rw [hg, mul_zero] at hlim

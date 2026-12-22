@@ -1,5 +1,6 @@
 module
 
+public import Hastings1970.DependentSamples.Formulation
 public import Hastings1970.DependentSamples.GeneralStates
 public import Hastings1970.External.Chung1960.Limits
 
@@ -38,8 +39,7 @@ unique stationary distribution. -/
 theorem product_unique {Ps : List (Matrix S S ℝ)} (h : ∀ P ∈ Ps, Matrix.vecMul π P = π)
     (hπ : (∀ i, 0 ≤ π i) ∧ ∑ i, π i = 1) (hirr : Ps.prod.IsIrreducible) {π' : S → ℝ}
     (hπ' : (∀ i, 0 ≤ π' i) ∧ ∑ i, π' i = 1) (hs : Matrix.vecMul π' Ps.prod = π') : π' = π := by
-  exact MarkovChain.IsStationary.eq_of_isIrreducible hirr ⟨hπ'.1, hπ'.2, hs⟩
-    ⟨hπ.1, hπ.2, product_stationary h⟩
+  exact unique_stationary hirr ⟨hπ.1, hπ.2, product_stationary h⟩ ⟨hπ'.1, hπ'.2, hs⟩
 
 /-- **Moves of a co-ordinate chosen at random** (`2.4:random`), p. 102: if the co-ordinate `k` is
 selected with probability `w_k` and moved by `P_k`, with `π P_k = π` for each `k`, then `π` is a

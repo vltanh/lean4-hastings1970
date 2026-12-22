@@ -3,6 +3,7 @@ module
 public import Hastings1970.Basic.MeasureTheory.UnitaryGroup
 public import Hastings1970.Basic.Probability.GroupWalk
 public import Hastings1970.DependentSamples.GeneralStates
+public import Hastings1970.DependentSamples.Multidimensional
 public import Hastings1970.OrthogonalMatrices.Rotations
 public import Mathlib.Probability.UniformOn
 
@@ -648,7 +649,10 @@ theorem marginal_method {X : Type*} [MeasurableSpace X] {ξ : Measure X} [SigmaF
   have := isFiniteKernel_withDensity_min D hq
   have h3 : IsMarkovKernel changeH := isMarkovKernel_completeKernel h1
   have h4 : changeH.IsReversible ((ξ.prod μ).withDensity q) := isReversible_completeKernel h2
-  exact ⟨h3, h4, h4.invariant.comp (invariant_change_fst hq hK)⟩
+  refine ⟨h3, h4, ?_⟩
+  have h5 := product_invariant (π := (ξ.prod μ).withDensity q) [changeX, changeH] (by
+    simpa using ⟨invariant_change_fst hq hK, h4.invariant⟩)
+  simpa only [List.foldl_cons, List.foldl_nil, Kernel.comp_id] using h5
 
 /-- **A density that is an average** (`3:average`), p. 108: to sample from the distribution
 `p(x) dx = ∫ q(x, y) dη(y) dx`, sample `(x, y)` from `q(x, y) dη(y) dx`, whose first co-ordinate has

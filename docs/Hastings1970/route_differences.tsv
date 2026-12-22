@@ -1,0 +1,18 @@
+# label	difference	reason
+# The differences between the routes of the paper's arguments (paper_routes.tsv) and those of the
+# formal proofs that scripts/route_check.py reports, each with its reason.
+#
+# Section 2.5
+2.5:ratiovariance	+2.5:proportional	Left implicit by the paper: the ratio `I` that `Ȳ / Z̄` estimates is `E_{π'}{f(i) π_i / π'_i} / E_{π'}(π_i / π'_i)`, the identity from which the paper derives the estimate (7).
+2.5:ratiovariance-estimate	-eq:2	The paper says that `s²_Ȳ`, `s_ȲZ̄` and `s²_Z̄` are "obtained as in (2) and (3)". Here the observations are those of the chain, and their limits are `2.1:chain-blocks`, which states (2) and (3) for the chain; `eq:2` and `eq:3` are the statements for stationary processes, which the chain approaches only when it is aperiodic.
+2.5:ratiovariance-estimate	-eq:3	The same as for `eq:2`.
+2.5:ratiovariance-estimate	+2.1:chain-blocks	Equations (2) and (3) for the chain, as above.
+2.5:ratiovariance-estimate	+2.1:meansquare	Left implicit by the paper: in the estimate `Z̄` stands for `E(Z̄)`, and tends to it.
+2.5:ratiovariance-estimate	+eq:7	Left implicit by the paper: in the estimate `Î` stands for `I`, and tends to it.
+2.5:independent	+2.2:irreducible	Left implicit by the paper, which asks for irreducibility in Section 2.2: with `q_ij = π'_j > 0` the chain is irreducible.
+#
+# Section 3
+3:factorization	-3:orthogonal-corner	The same step in a more general form: the induction applies it to each column in turn, through a lemma on any column of a unitary matrix (`row_eq_zero`), from which `3:orthogonal-corner` is deduced.
+3:estimate	-3:invariant	The same fact through the lemma on random walks `leftWalk_invariant`, from which `3:invariant` is deduced; the theorem on the averages of a walk (`tendsto_meanSquare_leftWalk`) uses it.
+3:estimate-special	-3:invariant	The same as for `3:estimate`.
+3:unitary-estimate	-3:invariant	The same as for `3:estimate`.
