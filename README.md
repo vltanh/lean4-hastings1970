@@ -69,7 +69,8 @@ and the readings of the statements are in its Section 6.
 | E6 | Rotations by `π/2` give permutation matrices only up to signs |
 | E7 | On a group, the distribution of the factor `h` has to be unchanged by `h ↦ h⁻¹` for the test ratio to be `p(g')/p(g)` |
 
-With `α_ij = 0` in the case of E2, none affects the method or the equations (1) to (7). The details, with the misprints, are in
+With `α_ij = 0` in the case of E2, none affects the method or the equations (1) to (7). The details, with
+the misprints, are in
 [`REPORT.md`](docs/Hastings1970/REPORT.md), Sections 3 to 5. The formal proofs follow the paper's
 arguments, except at the steps listed with their reasons in its Section 7.
 
