@@ -11,7 +11,8 @@ public import Mathlib.Topology.Algebra.Star.Unitary
 /-! # The unitary groups are compact
 
 For `𝕜 = ℝ` or `ℂ`, the group `Matrix.unitaryGroup n 𝕜` (the orthogonal group for `𝕜 = ℝ`) is
-compact, so it has an invariant probability measure, its Haar measure. -/
+compact and second countable, and so is the group of the orthogonal matrices of determinant one.
+Each has an invariant probability measure, its Haar measure. -/
 
 @[expose] public section
 
@@ -28,6 +29,12 @@ instance UnitaryGroup.compactSpace : CompactSpace (unitaryGroup n 𝕜) := by
   rw [mem_closedBall_zero_iff]
   exact entry_norm_bound_of_unitary hU i j
 
+/-- The unitary group of matrices over `ℝ` or `ℂ` is second countable. -/
+instance UnitaryGroup.secondCountableTopology : SecondCountableTopology (unitaryGroup n 𝕜) :=
+  have : SecondCountableTopology (Matrix n n 𝕜) :=
+    inferInstanceAs (SecondCountableTopology (n → n → 𝕜))
+  TopologicalSpace.Subtype.secondCountableTopology _
+
 /-- The matrices of determinant one in the orthogonal group, as a subgroup of it. -/
 noncomputable def specialSubgroup (n : Type*) [Fintype n] [DecidableEq n] :
     Subgroup (unitaryGroup n ℝ) :=
@@ -35,6 +42,16 @@ noncomputable def specialSubgroup (n : Type*) [Fintype n] [DecidableEq n] :
 
 theorem mem_specialSubgroup {H : unitaryGroup n ℝ} : H ∈ specialSubgroup n ↔ H.1.det = 1 :=
   MonoidHom.mem_ker
+
+/-- The matrices of `Matrix.specialSubgroup` are those of Mathlib's special orthogonal group. -/
+theorem mem_specialSubgroup_iff_mem_specialOrthogonalGroup {H : unitaryGroup n ℝ} :
+    H ∈ specialSubgroup n ↔ H.1 ∈ specialOrthogonalGroup n ℝ := by
+  rw [mem_specialSubgroup, mem_specialOrthogonalGroup_iff]
+  exact ⟨fun h ↦ ⟨H.2, h⟩, fun h ↦ h.2⟩
+
+/-- The group of the orthogonal matrices of determinant one is second countable. -/
+instance specialSubgroup.secondCountableTopology : SecondCountableTopology (specialSubgroup n) :=
+  TopologicalSpace.Subtype.secondCountableTopology _
 
 instance specialSubgroup.compactSpace : CompactSpace (specialSubgroup n) := by
   refine isCompact_iff_compactSpace.1 (IsClosed.isCompact ?_)

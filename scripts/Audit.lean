@@ -22,7 +22,9 @@ import all Hastings1970.DependentSamples.Formulation
 import all Hastings1970.DependentSamples.GeneralStates
 import all Hastings1970.DependentSamples.ImportanceSampling
 import all Hastings1970.DependentSamples.Multidimensional
+import all Hastings1970.DependentSamples.OrderedDomain
 import all Hastings1970.DependentSamples.TransitionMatrix
+import all Hastings1970.DependentSamples.VarianceEstimates
 import all Hastings1970.External.Bartlett1966.MeanVariance
 import all Hastings1970.External.Chung1960.Limits
 import all Hastings1970.External.Handscomb1962.Irreversible
@@ -38,6 +40,7 @@ import all Hastings1970.OrthogonalMatrices.VonNeumann
 import all Hastings1970.Solution
 import all MarkovChains
 import all MarkovChains.AdditiveFunctional.CentralLimit
+import all MarkovChains.AdditiveFunctional.CharFun
 import all MarkovChains.AdditiveFunctional.Moments
 import all MarkovChains.Basic
 import all MarkovChains.Convergence.Basic
@@ -96,8 +99,10 @@ meta def externalResults : List (String × Name) :=
    ("2.1:variance", ``External.Bartlett1966.variance_timeMean),
    ("2.1:spectral", ``External.Bartlett1966.tendsto_variance_timeMean),
    ("eq:1", ``External.Hannan1957.integral_varianceEstimate),
+   ("2.1:bias", ``External.Hannan1957.integral_varianceEstimate_eq),
    ("2.2:handscomb", ``External.Handscomb1962.IsCyclicInSubsets.vecMul_eq),
    ("2.2:handscomb-irreversible", ``External.Handscomb1962.IsCyclicInSubsets.not_reversible),
+   ("2.2:handscomb-example", ``External.Handscomb1962.exists_isCyclicInSubsets_not_reversible),
    ("2.5:ratio-formula", ``External.HansenHurwitzMadow1953.tendsto_variance_ratio)]
 
 /-- The claims of the paper, in the order of the paper. -/
@@ -109,6 +114,7 @@ meta def paperResults : List (String × Name) :=
    ("1:simulation", ``Hastings1970.simulation_condition),
    ("1:ratios", ``Hastings1970.transitionMatrix_smul),
    ("1:conditional", ``Hastings1970.testRatio_conditional),
+   ("2.1:transition", ``Hastings1970.transition_probability),
    ("2.1:unique", ``Hastings1970.unique_stationary),
    ("2.1:clt", ``External.Chung1960.tendstoInDistribution_timeMean),
    ("2.1:meansquare", ``External.Chung1960.tendsto_meanSquare_timeMean),
@@ -122,6 +128,7 @@ meta def paperResults : List (String × Name) :=
    ("2.1:spectral", ``External.Bartlett1966.tendsto_variance_timeMean),
    ("2.1:chain-spectral", ``Hastings1970.chain_spectral),
    ("eq:1", ``External.Hannan1957.integral_varianceEstimate),
+   ("2.1:bias", ``External.Hannan1957.integral_varianceEstimate_eq),
    ("eq:2", ``Hastings1970.equation2),
    ("2.1:chisquared", ``Hastings1970.blockVariance_chiSquared),
    ("eq:3", ``Hastings1970.equation3),
@@ -148,6 +155,7 @@ meta def paperResults : List (String × Name) :=
    ("2.2:metropolis-densities", ``Hastings1970.density_metropolis),
    ("2.2:handscomb", ``External.Handscomb1962.IsCyclicInSubsets.vecMul_eq),
    ("2.2:handscomb-irreversible", ``External.Handscomb1962.IsCyclicInSubsets.not_reversible),
+   ("2.2:handscomb-example", ``External.Handscomb1962.exists_isCyclicInSubsets_not_reversible),
    ("2.3:poisson-proposal", ``Hastings1970.poissonProposal_symm_sum),
    ("2.3:poisson-ratios", ``Hastings1970.poisson_ratios),
    ("2.3:poisson", ``Hastings1970.example1),
@@ -162,9 +170,11 @@ meta def paperResults : List (String × Name) :=
    ("2.4:alltimes", ``Hastings1970.all_times),
    ("2.4:product-densities", ``Hastings1970.product_invariant),
    ("2.4:order", ``Hastings1970.example3),
+   ("2.4:order-ratios", ``Hastings1970.example3_testRatio),
    ("2.4:gamma-order", ``Hastings1970.gammaOrderDensity_normalizable),
    ("2.5:proportional", ``Hastings1970.weightedMean_ratio),
    ("eq:7", ``Hastings1970.equation7),
+   ("2.5:unnormalized", ``Hastings1970.unnormalized_estimate),
    ("2.5:denominator", ``Hastings1970.denominator_one),
    ("2.5:ratio-formula", ``External.HansenHurwitzMadow1953.tendsto_variance_ratio),
    ("2.5:ratiovariance", ``Hastings1970.ratio_variance),
@@ -172,12 +182,14 @@ meta def paperResults : List (String × Name) :=
    ("2.5:independent", ``Hastings1970.independent_proposals),
    ("2.6:factors", ``Hastings1970.factor_errors),
    ("2.6:realization", ``Hastings1970.realization_density),
+   ("2.6:realization-chain", ``Hastings1970.realization_chain),
    ("2.6:missed", ``Hastings1970.missed_region),
    ("3:rotation", ``Hastings1970.rotation_mem),
    ("3:signed-rotation", ``Hastings1970.signedRotation_mem),
    ("3:invariant", ``Hastings1970.always_accepted),
    ("3:symmetric-steps", ``Hastings1970.isInvInvariant_laws),
    ("3:annihilation", ``Hastings1970.exists_rotation_annihilates),
+   ("3:orthogonal-corner", ``Hastings1970.eq_zero_of_column),
    ("3:factorization", ``Hastings1970.exists_eq_prod_signedRotation),
    ("3:factorization-special", ``Hastings1970.exists_eq_prod_rotation),
    ("3:estimate", ``Hastings1970.orthogonal_estimate),
@@ -201,6 +213,7 @@ meta def paperResults : List (String × Name) :=
    ("3:unitary-estimate", ``Hastings1970.unitary_estimate),
    ("3:group", ``Hastings1970.group_method),
    ("3:marginal", ``Hastings1970.marginal_method),
+   ("3:average", ``Hastings1970.average_method),
    ("3:gramschmidt-equivariant", ``Hastings1970.orthonormalized_mulVec),
    ("3:gramschmidt", ``Hastings1970.gramSchmidt_method),
    ("3:operations-rotation", ``Hastings1970.rotateRows_count),
@@ -216,6 +229,7 @@ meta def solutionResults : List Name :=
    ``Hastings1970Challenge.barker_choice,
    ``Hastings1970Challenge.product_method,
    ``Hastings1970Challenge.estimate,
+   ``Hastings1970Challenge.equation3,
    ``Hastings1970Challenge.equation7,
    ``Hastings1970Challenge.completeKernel_count,
    ``Hastings1970Challenge.density_method,
