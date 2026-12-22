@@ -3,7 +3,7 @@
 One directory per source, `Hastings1970/External/<Source>/`, with modules
 `Hastings1970.External.<Source>.…` and declarations in the namespace `External.<Source>`. Each result
 is proved. These modules import Mathlib, the package `MarkovChains`, general mathematics from
-`Hastings1970/Basic/` and the definitions of `Hastings1970/Defs.lean` (the mean of a process, a Markov
+[`Hastings1970/Basic/`](../Basic) and the definitions of [`Hastings1970/Defs.lean`](../Defs.lean) (the mean of a process, a Markov
 chain), but none of the paper's sections.
 
 | Source | Result | Where the paper uses it | Argument of the proof |

@@ -51,7 +51,7 @@ NAMESPACES = []
 # names that paper's declaration; the first namespace that declares a name wins, and the longest
 # directory that contains the document is used. Example:
 # {'docs/PaperA': ['PaperA', 'PaperAChallenge'], 'docs/PaperB': ['PaperB', 'PaperBChallenge']}.
-NAMESPACES_BY_DIR = {d: ['Hastings1970', 'Hastings1970Challenge'] for d in ['', 'docs', 'Hastings1970']}
+NAMESPACES_BY_DIR = {d: ['Hastings1970', 'Hastings1970Challenge', 'ProbabilityTheory'] for d in ['', 'docs', 'Hastings1970']}
 # Top-level module names of the project: a code span naming such a module links to its file. With
 # one paper, every module is under `PaperName`: the library's (`PaperName.Main`,
 # `PaperName.Basic.…`) and the Challenge and the Solution (`PaperName.Challenge`,
