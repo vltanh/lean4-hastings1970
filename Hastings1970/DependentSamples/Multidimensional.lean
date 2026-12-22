@@ -24,8 +24,8 @@ variable {S : Type*} [Fintype S] [DecidableEq S] {π : S → ℝ}
 
 /-- **Moves in a fixed sequence** (`2.4:product`), p. 102: if `π P_k = π` for each `k`, then
 `π P = π P_1 ⋯ P_d = π P_2 ⋯ P_d = ⋯ = π`. The matrices need not satisfy the reversibility
-condition. The list may repeat a matrix and each matrix may move a group of co-ordinates
-(`2.4:groups`): the co-ordinates need not be moved equally often, nor one at a time. -/
+condition. The list may repeat a matrix, and each matrix may move a group of co-ordinates: the
+co-ordinates need not be moved equally often, nor one at a time. -/
 theorem product_stationary {Ps : List (Matrix S S ℝ)} (h : ∀ P ∈ Ps, Matrix.vecMul π P = π) :
     Matrix.vecMul π Ps.prod = π := by
   sorry

@@ -1,0 +1,26 @@
+{
+  "challenge_module": "Hastings1970.Challenge",
+  "solution_module": "Hastings1970.Solution",
+  "theorem_names": [
+    "Hastings1970Challenge.equation6",
+    "Hastings1970Challenge.hastings_method",
+    "Hastings1970Challenge.metropolis_choice",
+    "Hastings1970Challenge.barker_choice",
+    "Hastings1970Challenge.product_method",
+    "Hastings1970Challenge.estimate",
+    "Hastings1970Challenge.equation7",
+    "Hastings1970Challenge.completeKernel_count",
+    "Hastings1970Challenge.density_method",
+    "Hastings1970Challenge.exists_eq_prod_signedRotation",
+    "Hastings1970Challenge.orthogonal_estimate",
+    "Hastings1970Challenge.error_bound",
+    "Hastings1970Challenge.gramSchmidt_method"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

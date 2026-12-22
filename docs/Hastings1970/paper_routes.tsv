@@ -74,7 +74,6 @@ eq:6	equation	0
 # Section 2.4 (pp. 101-102)
 2.4:random	claim	0
 2.4:product	claim	1
-2.4:groups	claim	0
 2.4:unique	claim	1	2.1:unique,2.4:product
 2.4:observed	claim	0
 2.4:alltimes	claim	0
