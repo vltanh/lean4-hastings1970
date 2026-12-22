@@ -322,8 +322,8 @@ theorem chain_spectral (hP : P ∈ Matrix.rowStochastic ℝ S) (hprim : P.IsPrim
 
 /-- **Equations (2) and (3) for the chain** (`2.1:chain-blocks`), p. 99: for functions `f` and `h`
 of the states of an irreducible chain with any initial distribution, `s_ȲZ̄` estimates `cov(Ȳ, Z̄)`:
-`N cov(Ȳ, Z̄)` has a limit, and `N E(s_ȲZ̄)`, with `L` blocks of `K → ∞` observations and `N = LK`,
-has the same limit. -/
+`N cov(Ȳ, Z̄)` has a limit, and `N E(s_ȲZ̄)`, with `L ≥ 2` blocks of `K → ∞` observations and `N =
+LK`, has the same limit. -/
 theorem chain_blockCovariance (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducible)
     (hπ : MarkovChain.IsStationary P π) (f h : S → ℝ) :
     ∃ c : ℝ, ∀ (Ω : Type u) [MeasurableSpace Ω] (Pr : Measure Ω) [IsProbabilityMeasure Pr]

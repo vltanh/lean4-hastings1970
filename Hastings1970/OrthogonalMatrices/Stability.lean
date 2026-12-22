@@ -140,9 +140,9 @@ theorem error_bound {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) 𝕜} (h : IsC
       exact (step_error h hk t).trans (by gcongr)
   exact hle.trans_eq (difference_equation (U := U) (fun _ ↦ rfl) t)
 
-/-- **Numerical stability for unitary matrices** (`3:unitary-error-bound`), p. 107: the bound holds
-for the computed values of the unitary matrices `H(t+1) = U'_ij(θ, φ) H(t)`. The norm is
-`‖A‖ = (∑ᵢⱼ |a_ij|²)^{1/2}`. -/
+/-- **Numerical stability for unitary matrices** (`3:unitary-error-bound`), p. 107: the bound of
+`3:error-bound`, which corrects the printed one, holds for the computed values of the unitary
+matrices `H(t+1) = U'_ij(θ, φ) H(t)`. The norm is `‖A‖ = (∑ᵢⱼ |a_ij|²)^{1/2}`. -/
 theorem unitary_error_bound {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) ℂ}
     (h0 : H 0 ∈ unitaryGroup (Fin m) ℂ)
     (hE : ∀ t, ∃ i j : Fin m, ∃ θ φ γ : ℝ, i ≠ j ∧ E t = phasedRotation i j θ φ γ)

@@ -236,11 +236,7 @@ noncomputable def phasedRotationLaw (m : ℕ) : Measure (unitaryGroup (Fin m) �
 
 private theorem star_rotation {i j : Fin m} (hij : i ≠ j) (θ : ℝ) :
     star (rotation i j θ) = rotation i j (-θ) := by
-  ext a b
-  rw [star_eq_conjTranspose, conjTranspose_apply, star_trivial]
-  simp only [rotation, of_apply, Real.cos_neg, Real.sin_neg]
-  by_cases ha : a = i <;> by_cases hb : b = i <;> by_cases ha' : a = j <;> by_cases hb' : b = j <;>
-    simp_all [eq_comm]
+  rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, transpose_rotation hij]
 
 private theorem star_signedRotation {i j r : Fin m} (hij : i ≠ j) (hr : r = i ∨ r = j) {ε : ℝ}
     (hε : ε = 1 ∨ ε = -1) (θ : ℝ) :
@@ -411,8 +407,7 @@ instance sFinite_phasedRotationLaw : SFinite (phasedRotationLaw m) := by
   unfold phasedRotationLaw
   infer_instance
 
-/-- The means of the squares of `x cos θ + y sin θ` and `y cos θ - x sin θ` for a uniformly
-distributed angle. -/
+/-- The mean of the square of `x cos θ + y sin θ` for a uniformly distributed angle. -/
 private theorem integral_angleLaw_sq (x y : ℝ) :
     ∫ θ, (Real.cos θ * x + Real.sin θ * y) ^ 2 ∂angleLaw = (x ^ 2 + y ^ 2) / 2 := by
   have h1 : ∫ θ in (0 : ℝ)..2 * Real.pi, (Real.cos θ * x + Real.sin θ * y) ^ 2 =
@@ -707,17 +702,24 @@ variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [Measura
   {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant]
 
 /-- **The invariant measure** (`3:invariant`), pp. 105-106: for the left invariant measure `μ`,
-`{dH'}` and `{dH}` are equal, so for the target distribution `μ`, whose density is `1`, the test
-ratio is unity and, in Metropolis's method, the new state is always the newly computed value
-`H(t+1) = E H(t)`; `μ` is stationary for this process. `G` is any group. When the distribution `ν`
-of `E` is unchanged by `E ↦ E⁻¹`, which is the symmetry `q_ij = q_ji` of Metropolis's method, the
-reversibility condition holds too. -/
+`{dH'}` and `{dH}` are equal. So when the target distribution is `μ`, that is, when its density `p`
+with respect to `μ` is constant, the test ratio `p(H') / p(H)` of `3:group` is unity and, in
+Metropolis's method, the new state is always the newly computed value `H(t+1) = E H(t)`; `μ` is
+stationary for this process. `G` is any group. When the distribution `ν` of `E` is unchanged by
+`E ↦ E⁻¹`, which is the symmetry `q_ij = q_ji` of Metropolis's method, the reversibility condition
+holds too. -/
 theorem always_accepted {ν : Measure G} [IsProbabilityMeasure ν] :
     (∀ E : G, μ.map (E * ·) = μ) ∧
-      completeKernel (Kernel.withDensity (leftWalk ν) fun _ _ ↦ min 1 (1 / 1)) = leftWalk ν ∧
+      (∀ p : G → ℝ≥0∞, (∀ g g', p g = p g') → (∀ g, p g ≠ 0) → (∀ g, p g ≠ ∞) →
+        completeKernel (Kernel.withDensity (leftWalk ν) fun g g' ↦ min 1 (p g' / p g)) =
+          leftWalk ν) ∧
       (leftWalk ν).Invariant μ ∧ (ν.IsInvInvariant → (leftWalk ν).IsReversible μ) := by
-  refine ⟨map_mul_left_eq_self μ, ?_, leftWalk_invariant, fun _ ↦ leftWalk_isReversible⟩
-  have h1 : Kernel.withDensity (leftWalk ν) (fun _ _ ↦ min 1 (1 / 1)) = leftWalk ν := by simp
+  refine ⟨map_mul_left_eq_self μ, fun p hp h0 htop ↦ ?_, leftWalk_invariant,
+    fun _ ↦ leftWalk_isReversible⟩
+  have hratio (g g' : G) : min 1 (p g' / p g) = 1 := by
+    rw [hp g' g, ENNReal.div_self (h0 g) (htop g), min_self]
+  have h1 : Kernel.withDensity (leftWalk ν) (fun g g' ↦ min 1 (p g' / p g)) = leftWalk ν := by
+    simp only [hratio, Kernel.withDensity_one']
   have h2 : (fun (x : G) (_ : G) ↦ 1 - leftWalk ν x Set.univ) = 0 := by
     ext x y
     simp
@@ -725,7 +727,8 @@ theorem always_accepted {ν : Measure G} [IsProbabilityMeasure ν] :
 
 /-- **Sampling from a distribution on a group** (`3:group`), p. 107: let `g' = h g`, with `h` from a
 distribution `ν` on `G`. If the probability element for `g` is `p(g) {dμ(g)}`, where `μ` is the left
-invariant measure, the probability element at `g' = h g` is `p(h g) {dμ(g)}`, so the ratio
+invariant measure, the probability element at `g' = h g` is `p(h g) {dμ(g)}`: this is the
+distribution of `g` pulled back by `g ↦ h g`, its image under `g ↦ h⁻¹ g`. So the ratio
 corresponding to `π_j / π_i` is `p(g') / p(g)`, and the process that accepts `g'` with probability
 `min(1, p(g') / p(g))` satisfies the reversibility condition.
 
@@ -995,11 +998,16 @@ private theorem exists_eq_prod_support_unitary (hm : 2 ≤ m) (g : unitaryGroup 
 
 /-- **Irreducibility** (`3:irreducible`), p. 106: since every orthogonal matrix is a product of
 matrices of the form `E'_ij(θ)`, the Markov chain `H(t+1) = E'(t) H(t)` is irreducible: from every
-orthogonal matrix it reaches every nonempty open set of orthogonal matrices with positive
-probability. The invariant measure is then its only stationary distribution. -/
+orthogonal matrix it reaches every nonempty open set of orthogonal matrices, in some finite number
+of transitions, with positive probability. The invariant measure is then its only stationary
+distribution.
+
+Departure from the paper: the paper's condition (p. 99, `2.2:irreducible`) is for pairs of states.
+Here a single matrix is reached with probability zero, since the angles have a continuous
+distribution, and nonempty open sets take the place of the second state. -/
 theorem orthogonal_irreducible (hm : 2 ≤ m) :
     (∀ (H₀ : unitaryGroup (Fin m) ℝ) (U : Set (unitaryGroup (Fin m) ℝ)), IsOpen U → U.Nonempty →
-      ∃ t, 0 < (leftWalk (signedRotationLaw m) ^ t) H₀ U) ∧
+      ∃ t, 0 < t ∧ 0 < (leftWalk (signedRotationLaw m) ^ t) H₀ U) ∧
       ∀ μ ρ : Measure (unitaryGroup (Fin m) ℝ), IsProbabilityMeasure μ → μ.IsMulLeftInvariant →
         IsProbabilityMeasure ρ → (leftWalk (signedRotationLaw m)).Invariant ρ → ρ = μ := by
   have := (isProbabilityMeasure_laws hm).2.1
@@ -1126,10 +1134,14 @@ theorem special_estimate (hm : 2 ≤ m) {μ : Measure (specialSubgroup (Fin m))}
 
 /-- **Irreducibility for unitary matrices** (`3:unitary-irreducible`), p. 107: the Markov chain of
 the matrices `U'_ij(θ, φ)` reaches every nonempty open set of unitary matrices from every unitary
-matrix with positive probability, and the invariant measure is its only stationary distribution. -/
+matrix, in some finite number of transitions, with positive probability. The invariant measure is
+its only stationary distribution.
+
+Departure from the paper: as in `3:irreducible`, nonempty open sets take the place of the second
+state in the paper's condition. -/
 theorem unitary_irreducible (hm : 2 ≤ m) :
     (∀ (H₀ : unitaryGroup (Fin m) ℂ) (U : Set (unitaryGroup (Fin m) ℂ)), IsOpen U → U.Nonempty →
-      ∃ t, 0 < (leftWalk (phasedRotationLaw m) ^ t) H₀ U) ∧
+      ∃ t, 0 < t ∧ 0 < (leftWalk (phasedRotationLaw m) ^ t) H₀ U) ∧
       ∀ μ ρ : Measure (unitaryGroup (Fin m) ℂ), IsProbabilityMeasure μ → μ.IsMulLeftInvariant →
         IsProbabilityMeasure ρ → (leftWalk (phasedRotationLaw m)).Invariant ρ → ρ = μ := by
   have := (isProbabilityMeasure_laws hm).2.2

@@ -52,11 +52,11 @@ private theorem measurable_factor {a : X → ℝ≥0∞} (ha : Measurable a) {r 
 
 /-- **A realization as a single sample** (`2.6:realization`), p. 104: a realization `x_0, …, x_N` of
 a Markov process with initial density `a` and transition density `r(x, x')`, on a space of dimension
-`d`, is a single sample from a distribution of dimension `(N + 1)d` (the paper counts `x_1, …, x_N`
-and has `Nd`), whose factors are the steps of the process: its density is `a(x_0) r(x_0, x_1) ⋯
-r(x_{N-1}, x_N)`. A process that keeps its state with positive probability has a transition density
-only with respect to a measure with atoms, such as the counting measure on a finite set of states.
--/
+`d`, is a single sample from a distribution of dimension `(N + 1)d` (the paper has "a single
+realization of length `N`" and the dimension `Nd`), whose factors are the steps of the process: its
+density is `a(x_0) r(x_0, x_1) ⋯ r(x_{N-1}, x_N)`. A process that keeps its state with positive
+probability has a transition density only with respect to a measure with atoms, such as the counting
+measure on a finite set of states. -/
 theorem realization_density (μ : Measure X) [SigmaFinite μ] {a : X → ℝ≥0∞} (ha : Measurable a)
     (ha1 : ∫⁻ z, a z ∂μ = 1) {r : X → X → ℝ≥0∞} (hr : Measurable (Function.uncurry r))
     (hr1 : ∀ x, ∫⁻ z, r x z ∂μ = 1) (N : ℕ) :
@@ -78,7 +78,9 @@ theorem realization_density (μ : Measure X) [SigmaFinite μ] {a : X → ℝ≥0
 `2.6:factors` for a realization `x_0, …, x_N` as a single sample. When the initial state is sampled
 from `a(x_0) (1 + y_0)` and the step at the time `t` from `r(x_{t-1}, x_t) (1 + y_t)`, `y_t` a
 function of `x_0, …, x_t`, the realization has the density
-`a(x_0) r(x_0, x_1) ⋯ r(x_{N-1}, x_N) ∏_t (1 + y_t)`. -/
+`a(x_0) r(x_0, x_1) ⋯ r(x_{N-1}, x_N) ∏_t (1 + y_t)`. As in `2.6:factors`, the hypotheses are that
+`1 + y_t ≥ 0` and that each factor with its error is a density, and as in `2.6:realization`, a
+process that keeps its state has transition densities with respect to a measure with atoms. -/
 theorem realization_errors (μ : Measure X) [SigmaFinite μ] {a : X → ℝ≥0∞} (ha : Measurable a)
     {r : X → X → ℝ≥0∞} (hr : Measurable (Function.uncurry r)) {y : (i : ℕ) → (Fin i → X) → X → ℝ}
     (hy : ∀ i, Measurable (Function.uncurry (y i))) (hy1 : ∀ i x z, -1 ≤ y i x z)

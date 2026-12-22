@@ -195,8 +195,8 @@ omit [IsProbabilityMeasure Pr] in
 /-- **Simulation** (`1:simulation`), p. 97: from samples `y_1, …, y_N` of a distribution `ν`, the
 values `x_i = g(y_i)` are samples of the distribution of `g(y)`. When samples of the conditional
 distribution of `g(y)` given `h(y) = h₀` are wanted, the expected number of the `y_i` that satisfy
-the condition is `N pr{h(y) = h₀}`, and the probability that one of them does is at most this
-number: when `pr{h(y) = h₀}` is small, the condition is rarely satisfied. -/
+the condition is `N pr{h(y) = h₀}`, and the probability that at least one of them does is at most
+this number: when `pr{h(y) = h₀}` is small, the condition is rarely satisfied. -/
 theorem simulation_condition {Y H Z : Type*} [MeasurableSpace Y] [MeasurableSpace Z] {ν : Measure Y}
     {g : Y → Z} (hg : Measurable g) {h : Y → H} {h₀ : H} (hh : MeasurableSet {y | h y = h₀})
     {y : ℕ → Ω → Y} (hy : ∀ i, HasLaw (y i) ν Pr) (N : ℕ) :

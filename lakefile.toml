@@ -12,7 +12,8 @@ maxSynthPendingDepth = 3
 # Finite Markov chains.
 [[require]]
 name = "MarkovChains"
-path = ".lake/markov-chains"
+git = "https://github.com/vltanh/lean4-markov-chains"
+rev = "a8cde343249f928b975edb21c0261b37fd58e277"
 
 [[require]]
 name = "mathlib"

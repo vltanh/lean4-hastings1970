@@ -368,8 +368,8 @@ theorem example2 {ε Δ : ℝ} (hε : ε = 1 ∨ ε = -1) (hΔ : 0 < Δ) :
 the mean of `1000` independent observations of the standard normal distribution is `1 / √1000`,
 between `0.0316` and `0.0317`.
 
-Departure from the paper, in the last decimal: the paper prints `0.031`, which is `0.032` when
-rounded. -/
+Departure from the paper, in the last decimal: the paper prints `0.031`, and `1 / √1000`, rounded to
+three decimals, is `0.032`. -/
 theorem independent_observations {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω}
     [IsProbabilityMeasure Pr] {Z : ℕ → Ω → ℝ} (hZ : ∀ t, HasLaw (Z t) (gaussianReal 0 1) Pr)
     (hind : iIndepFun Z Pr) :

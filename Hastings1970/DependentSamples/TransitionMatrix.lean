@@ -399,7 +399,7 @@ noncomputable def rejectionRate {N : ℕ} (x : Fin (N + 1) → S) : ℝ :=
 
 /-- **The rejection rate** (`2.2:rejection-rate`), p. 100: the expected proportion of the times `t`
 for which `X(t+1) = X(t)` tends to `∑_i π_i p_ii`, for every initial distribution. The paper defines
-the rejection rate, and says only that high rates are to be avoided. -/
+the rejection rate, and does not state this limit. -/
 theorem tendsto_integral_rejectionRate [MeasurableSpace S] [DiscreteMeasurableSpace S]
     {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducible) {π : S → ℝ}
     (hπ : MarkovChain.IsStationary P π) {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω}

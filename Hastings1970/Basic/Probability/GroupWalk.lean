@@ -432,13 +432,23 @@ private theorem pow_leftWalk_pos {l : List G} (hl : ∀ h ∈ l, h ∈ ν.suppor
 
 omit [CompactSpace G] [T2Space G] in
 /-- When every element of the group is a product of elements of the support of `ν`, the walk reaches
-every nonempty open set, from every starting point, with positive probability. -/
+every nonempty open set, from every starting point, in some positive number of steps with positive
+probability. -/
 theorem exists_pow_leftWalk_pos
     (hgen : ∀ g : G, ∃ l : List G, (∀ h ∈ l, h ∈ ν.support) ∧ g = l.prod) (g : G) {U : Set G}
-    (hU : IsOpen U) (hne : U.Nonempty) : ∃ n, 0 < (leftWalk ν ^ n) g U := by
+    (hU : IsOpen U) (hne : U.Nonempty) : ∃ n, 0 < n ∧ 0 < (leftWalk ν ^ n) g U := by
   obtain ⟨u, hu⟩ := hne
-  obtain ⟨l, hl, h⟩ := hgen (u * g⁻¹)
-  exact ⟨l.length, pow_leftWalk_pos hl g hU (by rwa [← h, inv_mul_cancel_right])⟩
+  by_contra! hcon
+  -- If no positive number of steps leads to `U`, then none does from almost every first state.
+  have h1 (n : ℕ) : ∀ᵐ b ∂leftWalk ν g, (leftWalk ν ^ n) b U = 0 := by
+    have h2 := hcon (n + 1) n.succ_pos
+    rw [pow_succ, show ∀ κ η : Kernel G G, κ * η = κ ∘ₖ η from fun _ _ ↦ rfl,
+      Kernel.comp_apply' _ _ _ hU.measurableSet] at h2
+    exact (lintegral_eq_zero_iff (Kernel.measurable_coe _ hU.measurableSet)).1
+      (le_antisymm h2 bot_le)
+  obtain ⟨b, hb⟩ := (ae_all_iff.2 h1).exists
+  obtain ⟨l, hl, h⟩ := hgen (u * b⁻¹)
+  exact (pow_leftWalk_pos hl b hU (by rwa [← h, inv_mul_cancel_right])).ne' (hb l.length)
 
 /-! ### Convergence in mean square -/
 
