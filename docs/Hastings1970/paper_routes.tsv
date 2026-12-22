@@ -1,0 +1,129 @@
+# label	environment	proved	results the paper's proof uses
+# The claims of the paper that the library states, in the order of the paper, and the results that
+# the paper's own argument for each of them cites or plainly uses, read from the paper (the pages
+# are those of the journal). scripts/route_check.py compares them with the routes of the formal
+# proofs; route_differences.tsv records the differences.
+#
+# The paper numbers its displayed equations (1) to (7), `eq:N`. Its other claims are in its running
+# text, and their labels are the library's: `N.n:...` for a claim of Section N.n, `N:...` for one of
+# Section N. Each is in the docstring of the theorem that states the claim.
+#
+# proved: 1 when the paper gives an argument or a computation for the claim, 0 when it states it
+# without one or cites it.
+#
+# Results that the paper takes from its sources: Chung 1960, p. 99 (`2.1:clt`, `2.1:meansquare`);
+# Bartlett 1966, p. 284 (`2.1:variance`, `2.1:spectral`); Hannan 1957 (`eq:1`); Handscomb 1962
+# (`2.2:handscomb`); Hansen, Hurwitz and Madow 1953, p. 164 (`2.5:ratio-formula`)
+# Section 1 (pp. 97-98)
+1:factorize	claim	0
+1:direct	claim	0
+1:importance	claim	0
+1:event	claim	0
+1:simulation	claim	0
+1:ratios	claim	1	2.2:testratio
+1:conditional	claim	1
+# Section 2.1 (pp. 98-99)
+2.1:unique	claim	0
+2.1:clt	cited	0
+2.1:meansquare	cited	0
+2.1:estimate	claim	1	2.1:clt,2.1:meansquare
+2.1:stationary	claim	0
+2.1:asymptotically-stationary	claim	0
+2.1:asymptotically-stationary-mean	claim	0
+2.1:periodic	claim	0
+2.1:initial	claim	0
+2.1:variance	cited	0
+2.1:spectral	cited	0
+2.1:chain-spectral	claim	0
+eq:1	cited	0
+eq:2	equation	0
+2.1:chisquared	claim	0
+eq:3	equation	0
+2.1:chain-blocks	claim	0
+# Section 2.2 (pp. 99-101)
+eq:4	equation	1
+2.2:irreducible	claim	0
+eq:5	equation	0
+eq:6	equation	0
+2.2:method	claim	1	eq:4,eq:5,eq:6
+2.2:simulation	claim	0
+2.2:metropolis	claim	0
+2.2:barker	claim	0
+2.2:metropolis-symmetric	claim	0
+2.2:barker-symmetric	claim	0
+2.2:equal	claim	1	2.2:metropolis-symmetric,2.2:barker-symmetric
+2.2:g	claim	0
+2.2:gamma	claim	0
+2.2:gamma-one	claim	0
+2.2:gamma-infinity	claim	0
+2.2:testratio	claim	0
+2.2:rejection	claim	0
+2.2:cells	claim	1
+2.2:densities	claim	0
+2.2:metropolis-densities	claim	1	2.2:densities
+2.2:handscomb	cited	0
+2.2:handscomb-irreversible	cited	0
+# Section 2.3 (p. 101)
+2.3:poisson-proposal	claim	0
+2.3:poisson-ratios	claim	0
+2.3:poisson	claim	1	2.3:poisson-proposal,2.3:poisson-ratios,2.2:metropolis-densities
+2.3:normal-proposal	claim	0
+2.3:normal-ratio	claim	0
+2.3:normal	claim	1	2.3:normal-proposal,2.3:normal-ratio,2.2:metropolis-densities
+2.3:independent	claim	0
+# Section 2.4 (pp. 101-102)
+2.4:random	claim	0
+2.4:product	claim	1
+2.4:groups	claim	0
+2.4:unique	claim	1	2.1:unique,2.4:product
+2.4:observed	claim	0
+2.4:alltimes	claim	0
+2.4:product-densities	claim	0
+2.4:order	claim	1	2.4:product-densities
+2.4:gamma-order	claim	0
+# Section 2.5 (p. 103)
+2.5:proportional	claim	1
+eq:7	equation	1	2.1:meansquare,2.5:proportional
+2.5:denominator	claim	1	2.1:meansquare
+2.5:ratio-formula	cited	0
+2.5:ratiovariance	claim	1	2.5:ratio-formula
+2.5:ratiovariance-estimate	claim	1	2.5:ratiovariance,eq:2,eq:3
+2.5:independent	claim	1	2.2:method,2.2:metropolis
+# Section 2.6 (pp. 103-105)
+2.6:factors	claim	1	1:factorize
+2.6:realization	claim	1	1:factorize
+2.6:missed	claim	0
+# Section 3 (pp. 105-108)
+3:rotation	claim	0
+3:signed-rotation	claim	1	3:rotation
+3:invariant	claim	1
+3:symmetric-steps	claim	0
+3:annihilation	claim	1
+3:factorization	claim	1	3:annihilation,3:rotation
+3:factorization-special	claim	1	3:annihilation,3:rotation
+3:estimate	claim	1	3:invariant,3:factorization,3:signed-rotation
+3:estimate-special	claim	1	3:invariant,3:factorization-special,3:rotation
+3:norm	claim	0
+3:step-error	claim	1	3:norm
+3:difference-equation	claim	0
+3:error-bound	claim	1	3:step-error,3:difference-equation
+3:error-bound-exact	claim	1	3:error-bound
+3:error-bound-false	claim	0
+3:vonneumann	cited	0
+3:trace	claim	0
+3:fourier	claim	0
+3:fourier-odd	claim	0
+3:permutation-matrix	claim	0
+3:permutations	claim	0
+3:frames-law	claim	0
+3:frames	claim	1	3:estimate,3:frames-law
+3:unitary-rotation	claim	0
+3:unitary-factorization	claim	1
+3:unitary-estimate	claim	1	3:invariant,3:unitary-factorization,3:unitary-rotation
+3:group	claim	0
+3:marginal	claim	1	2.4:product-densities
+3:gramschmidt-equivariant	claim	0
+3:gramschmidt	claim	1	3:gramschmidt-equivariant,3:frames-law
+3:operations-rotation	claim	0
+3:operations	claim	0
+3:comparison	claim	1

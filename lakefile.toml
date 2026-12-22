@@ -1,0 +1,35 @@
+name = "Hastings1970"
+version = "0.1.0"
+keywords = ["math", "probability", "statistics", "markov-chain-monte-carlo"]
+description = "A Lean 4 formalization of Hastings 1970, Monte Carlo sampling methods using Markov chains and their applications"
+defaultTargets = ["Hastings1970", "Palomar"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+maxSynthPendingDepth = 3
+
+# Finite Markov chains.
+[[require]]
+name = "MarkovChains"
+path = ".lake/markov-chains"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.0-rc1"
+
+# The paper's library, in the namespace Hastings1970: the definitions of the Challenge in
+# Hastings1970/Defs.lean, general mathematics in Hastings1970/Basic/, the results that the paper
+# cites in Hastings1970/External/, and the paper's sections in the other modules.
+[[lean_lib]]
+name = "Hastings1970"
+globs = ["Hastings1970.+"]
+
+# The Challenge and the Solution, the modules Hastings1970.Challenge and Hastings1970.Solution of the
+# source directory palomar/ (Comparator: palomar/Hastings1970/comparator.json). Declared last: Lake
+# gives a module to the last library whose patterns match it, and the glob above matches these names.
+[[lean_lib]]
+name = "Palomar"
+srcDir = "palomar"
+roots = ["Hastings1970.Challenge", "Hastings1970.Solution"]
