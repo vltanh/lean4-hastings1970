@@ -1,0 +1,279 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Hastings 1970: Monte Carlo sampling methods using Markov chains"
+  description: >-
+    A Lean 4 formalization of W. K. Hastings, "Monte Carlo sampling methods using Markov chains and
+    their applications" (Biometrika 57, 97-109, 1970), the paper of the Metropolis-Hastings algorithm.
+
+
+    Proved: every claim of the paper that has a precise statement. Among them are the reversibility of
+    the chain with the acceptance probabilities (6) for any proposals and any symmetric s_ij, the
+    asymptotic normality of the estimate, the estimates (1) to (3) of variances and covariances, the
+    method with densities, moves in a fixed sequence, importance sampling and the variance of a ratio,
+    the averages over the orthogonal and unitary groups along walks by random plane rotations, the
+    bound of their rounding error, von Neumann's method for the sine and the cosine, and the
+    Gram-Schmidt orthonormalization of normal vectors.
+
+
+    The results from the literature that the paper uses are proved too. The claims of the paper that
+    are false as printed are proved in the closest correct form. The theory of finite Markov chains is
+    in the package MarkovChains.
+  authors:
+    - "The-Anh Vu-Le"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "The-Anh Vu-Le"
+
+classification:
+  arxiv: ["stat.CO", "math.PR", "math.ST"]
+  msc2020: ["65C05", "65C40", "60J10", "60J22", "62D05", "60B15"]
+
+sources:
+  - title: "Monte Carlo sampling methods using Markov chains and their applications"
+    authors:
+      - "W. K. Hastings"
+    id: "doi:10.1093/biomet/57.1.97"
+    type: "article"
+    location: "Biometrika 57, 97-109 (1970)"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+  - title: "Markov Chains with Stationary Transition Probabilities"
+    authors:
+      - "Kai Lai Chung"
+    id: "doi:10.1007/978-3-642-49686-8"
+    type: "book"
+    location: "Springer (1960), p. 99, as Hastings cites it"
+    relationship: "background"
+    note: >-
+      The asymptotic normality of the mean along a finite irreducible chain, in
+      Hastings1970/External/Chung1960. Not read; proved by the martingale of the Poisson equation.
+  - title: "An Introduction to Stochastic Processes"
+    authors:
+      - "M. S. Bartlett"
+    type: "book"
+    location: "2nd edition, Cambridge University Press (1966), p. 284, as Hastings cites it"
+    relationship: "background"
+    note: >-
+      The variance of the mean of a stationary process and its limit, in
+      Hastings1970/External/Bartlett1966. Not read.
+  - title: "The variance of the mean of a stationary process"
+    authors:
+      - "E. J. Hannan"
+    id: "doi:10.1111/j.2517-6161.1957.tb00264.x"
+    type: "article"
+    location: "Journal of the Royal Statistical Society B 19, 282-285 (1957)"
+    relationship: "background"
+    note: "The estimate (1), in Hastings1970/External/Hannan1957. Not read."
+  - title: "The Monte Carlo method in quantum statistical mechanics"
+    authors:
+      - "D. C. Handscomb"
+    id: "doi:10.1017/S0305004100040639"
+    type: "article"
+    location: "Proceedings of the Cambridge Philosophical Society 58, 594-598 (1962)"
+    relationship: "background"
+    note: >-
+      A chain that is not reversible, as Hastings describes it, in
+      Hastings1970/External/Handscomb1962. Not read.
+  - title: "Sample Survey Methods and Theory, volume 1"
+    authors:
+      - "M. H. Hansen"
+      - "W. N. Hurwitz"
+      - "W. G. Madow"
+    type: "book"
+    location: "Wiley (1953), p. 164"
+    relationship: "background"
+    note: "The variance of a ratio, in Hastings1970/External/HansenHurwitzMadow1953."
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "independent"
+    note: >-
+      Lean 4: the Metropolis-Hastings kernel for densities and its reversibility, the central limit
+      theorem for a finite irreducible chain, Peskun's comparison. Read as text, not used.
+  - id: "https://github.com/brianyu43/lean-metro"
+    relationship: "independent"
+    note: >-
+      Lean 4: on finite sets, the chains with any acceptance probabilities in detailed balance, a family
+      equivalent to that of equation (6), and Peskun's comparison. Read as text, not used.
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "independent"
+    note: >-
+      Lean 4: the Metropolis-Hastings kernel and its convergence, the variance of the mean of a
+      stationary process, importance sampling, the invariant measure on the orthogonal group. Read as
+      text, not used.
+  - id: "https://github.com/NLA-lib/NLAlib"
+    relationship: "independent"
+    note: >-
+      Lean 4: the Gram-Schmidt factor of a normal matrix has the invariant distribution, and the error
+      of computed plane rotations. Read as text, not used.
+  - id: "https://github.com/qit-lmu/gaussian-testing"
+    relationship: "independent"
+    note: >-
+      Lean 4: plane rotations generate the special orthogonal group, and the spectral gap of the walk by
+      random rotations in dimension 3. Read as text, not used.
+  - id: "https://github.com/xukai92/mcmc-lean"
+    relationship: "independent"
+    note: >-
+      Lean 4: detailed balance on finite sets and for densities, and Barker's rule. Read as text, not used.
+  - id: "https://github.com/or4nge19/MCMC"
+    relationship: "independent"
+    note: "Lean 4: the method on finite sets and its convergence. Read as text, not used."
+
+status:
+  scope: >-
+    Every claim of the paper that has a precise statement is stated and proved, the claims that are false
+    as printed in corrected form, and so are the results from the literature that it uses, with no
+    assumption. Not formalized: the convergence of the averages on infinite sample spaces, which the paper
+    has for finite chains only, the results of the simulations, the advice on practice, and the remarks
+    with no precise statement (docs/Hastings1970/REPORT.md, Section 9).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code 2.1.354, in the VS Code extension"
+      tool_setup: >-
+        The formalize-math-paper skill, version 4.8.2
+        (https://github.com/vltanh/formalize-math-paper): a main session that read the paper, wrote the
+        statements and coordinated sub-agents (at most 9 at once): independent reviewers of the
+        statements, provers working in parallel by sections, independent reviewers of the proofs
+        against the paper, a literature search, and independent checks of the findings.
+      cost:
+        wall_time: "1.7 hours, to the audited formalization"
+        spend_usd: "not tracked"
+        hardware: "local machine"
+      prompting_notes: >-
+        The maintainer asked for the formalization of the paper with the formalize-math-paper skill, under
+        standing instructions: the closest correct version of a claim that is false as printed, general
+        theory in packages of its own, and fidelity to the paper before anything else.
+  spend_usd: "not tracked"
+  notes: >-
+    The maintainer chose the paper; Claude Code, with Claude Opus 5.6, wrote the formalization, the
+    additions to the package MarkovChains and the documents, with independent agent reviews of the
+    statements, the proofs, the findings and the literature. No person has reviewed the proofs. See
+    docs/Hastings1970/CREDITS.md in the repository at the submitted commit.
+
+fidelity:
+  divergences: >-
+    Readings. Asymptotic statements are limits: "asymptotically normally distributed" is convergence in
+    distribution, and the estimates of variances are compared after multiplication by N. alpha_ij = 0 for
+    a move with q_ji = 0, where the ratio in (6) is not defined (E2). The orthogonal group is Mathlib's
+    unitary group over the reals with its invariant probability measure. The other readings are in
+    docs/Hastings1970/REPORT.md, Section 6.
+
+
+    Statements. The claims that are false as printed are stated in the closest correct form: asymptotic
+    stationarity for aperiodic chains, with a counterexample for periodic ones (E1); the average over the
+    matrices with determinant 1 under the restriction |H| = 1 (E3); the bound of the accumulated error,
+    with a counterexample to the printed one (E4); the factor of the initial matrix (E5); permutation
+    matrices up to signs (E6); and the method on a group for a factor h whose distribution is unchanged by
+    inversion (E7). The averages over the orthogonal and unitary groups are for continuous functions,
+    on which the paper puts no condition. Example 1 uses Metropolis's choice of s_ij, which the paper does
+    not name. The walks by random rotations have matrices of order m >= 2, and their irreducibility is
+    stated for nonempty open sets, since a single matrix is reached with probability zero.
+
+
+    Proofs. The proofs follow the paper's arguments, except in three places. The method with densities is
+    proved for the continuous distributions themselves, since the paper ignores the error of its discrete
+    approximation. The moves of Example 3 change one co-ordinate and have no density with respect to
+    the volume, so their reversibility is proved by integrating over the other co-ordinates. The averages
+    over the orthogonal and unitary groups converge by a theorem on random walks on compact groups, since
+    the theorem that the paper cites is for a finite set of states. The table of the departures, with
+    their reasons, is in docs/Hastings1970/REPORT.md, Section 7.
+
+
+    Cited results. The results of Chung, Bartlett, Hannan, Handscomb, and Hansen, Hurwitz and Madow are
+    proved, by the arguments that the report names in its Section 2.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Claude Opus 5.6 sub-agents: the statements, against the scan of the paper, before the proofs"
+    - "Claude Opus 5.6 sub-agents: the statements and the proofs against the paper's pages, and the hypotheses for cases that would make a statement empty"
+    - "Claude Opus 5.6 sub-agents: the findings and the departures of the report, reworked from the page images; its account of the literature, against the sources"
+  notes: >-
+    Independent agents checked the statements against the scan of the paper before they were proved,
+    compared the proofs with the paper's arguments, and checked the findings of the report. No person
+    has reviewed the work.
+
+alignment:
+  namespace: "Hastings1970Challenge"
+  statements:
+    - source: "Equations (5) and (6), pp. 99-100"
+      lean: "Hastings1970Challenge.equation6"
+      module: "Hastings1970.Challenge"
+      status: "proved"
+      note: "the reversibility condition for any Q and any symmetric s_ij; alpha_ij = 0 when q_ji = 0"
+    - source: "Section 2.2, pp. 99-100"
+      lean: "Hastings1970Challenge.hastings_method"
+      module: "Hastings1970.Challenge"
+      status: "proved"
+      note: "P is a transition matrix with the stationary distribution pi, the only one when P is irreducible"
+    - source: "Section 2.2, p. 100"
+      lean: "Hastings1970Challenge.metropolis_choice"
+      module: "Hastings1970.Challenge"
+      status: "proved"
+      note: "Metropolis's choice of s_ij: the acceptance probability min(1, r)"
+    - source: "Section 2.2, p. 100"
+      lean: "Hastings1970Challenge.barker_choice"
+      module: "Hastings1970.Challenge"
+      status: "proved"
+      note: "Barker's choice s_ij = 1: the acceptance probability r / (1 + r)"
+    - source: "Section 2.4, p. 102"
+      lean: "Hastings1970Challenge.product_method"
+      module: "Hastings1970.Challenge"
+      status: "proved"
+      note: "moves in a fixed sequence, without the reversibility condition"
+    - source: "Section 2.1, p. 98"
+      lean: "Hastings1970Challenge.estimate"
+      module: "Hastings1970.Challenge"
+      status: "proved"
+      note: "asymptotic normality and convergence in mean square, for any initial distribution"
+    - source: "Equations (2) and (3), p. 99"
+      lean: "Hastings1970Challenge.equation3"
+      module: "Hastings1970.Challenge"
+      status: "proved"
+      note: "the estimates of the variance and the covariance of means from blocks, as limits"
+    - source: "Equation (7), p. 103"
+      lean: "Hastings1970Challenge.equation7"
+      module: "Hastings1970.Challenge"
+      status: "proved"
+      note: "the ratio estimate with the weights pi / pi'"
+    - source: "Equation (5), p. 99"
+      lean: "Hastings1970Challenge.completeKernel_count"
+      module: "Hastings1970.Challenge"
+      status: "proved"
+      note: "compared theorem: on a finite set the method with densities has the transition probabilities (5)"
+    - source: "Section 2.2, pp. 100-101"
+      lean: "Hastings1970Challenge.density_method"
+      module: "Hastings1970.Challenge"
+      status: "proved"
+      note: "the reversibility condition for densities on a general sample space"
+    - source: "Section 3, p. 106"
+      lean: "Hastings1970Challenge.exists_eq_prod_signedRotation"
+      module: "Hastings1970.Challenge"
+      status: "proved"
+      note: "every orthogonal matrix is a product of matrices E'_ij(theta)"
+    - source: "Section 3, pp. 105-106"
+      lean: "Hastings1970Challenge.orthogonal_estimate"
+      module: "Hastings1970.Challenge"
+      status: "proved"
+      note: "the averages along the walk tend to the average with respect to the invariant measure, for continuous f"
+    - source: "Section 3, p. 106"
+      lean: "Hastings1970Challenge.error_bound"
+      module: "Hastings1970.Challenge"
+      status: "proved, corrected"
+      note: "the solution of the paper's difference equation, for the printed bound, which is false (E4)"
+    - source: "Section 3, p. 108"
+      lean: "Hastings1970Challenge.gramSchmidt_method"
+      module: "Hastings1970.Challenge"
+      status: "proved"
+      note: "the Gram-Schmidt orthonormalization of normal vectors has the invariant distribution"
+
+acknowledgements: >-
+  Mathlib (measure theory, probability, linear algebra). The package MarkovChains.
