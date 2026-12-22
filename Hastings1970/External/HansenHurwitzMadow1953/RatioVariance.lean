@@ -57,11 +57,12 @@ private theorem integral_sq_le {W : Ω → ℝ} (hW : MemLp W 4 Pr) {n : ℝ} (h
         rw [integral_div, integral_add (h4.const_mul n) (integrable_const _), integral_const_mul]
         simp
 
-/-- **The variance of a ratio** (`2.5:ratio-formula`): let the means `Y N` and `Z N` tend to `a` and
-`b > 0` with fourth moments `E(Y N - a)⁴` and `E(Z N - b)⁴` of order `1 / N²`, as for the means of
-`N` independent observations or of `N` steps of a Markov chain, and let `Z N` be at least `c > 0`.
-Then the two sides of `var(Y / Z) ≃ {var(Y) - 2 I cov(Y, Z) + I² var(Z)} / {E(Z)}²`, `I = a / b`,
-which are of order `1 / N`, differ by less: `N` times their difference tends to zero. -/
+/-- **The variance of a ratio** (`2.5:ratio-formula`), Hastings p. 103: let the means `Y N` and `Z
+N` tend to `a` and `b > 0` with fourth moments `E(Y N - a)⁴` and `E(Z N - b)⁴` of order `1 / N²`, as
+for the means of `N` independent observations or of `N` steps of a Markov chain, and let `Z N` be at
+least `c > 0`. Then the two sides of `var(Y / Z) ≃ {var(Y) - 2 I cov(Y, Z) + I² var(Z)} / {E(Z)}²`,
+`I = a / b`, which are of order `1 / N`, differ by less: `N` times their difference tends to zero.
+-/
 theorem tendsto_variance_ratio {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω}
     [IsProbabilityMeasure Pr] {Y Z : ℕ → Ω → ℝ} (hY : ∀ N, Measurable (Y N))
     (hZ : ∀ N, Measurable (Z N)) {a b c C : ℝ} (hc : 0 < c) (hcZ : ∀ N, 0 < N → ∀ ω, c ≤ Z N ω)

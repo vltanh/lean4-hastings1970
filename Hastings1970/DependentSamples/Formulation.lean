@@ -130,8 +130,11 @@ theorem stationary_start (hP : P ∈ Matrix.rowStochastic ℝ S) (hπ : MarkovCh
 /-- **Asymptotic stationarity** (`2.1:asymptotically-stationary`), p. 98: when `P` is irreducible
 and aperiodic (`Matrix.IsPrimitive`), `X(t), …, X(t + k)` have in the limit `t → ∞` the joint
 distribution that they have for the stationary process, whatever the initial distribution; hence so
-do the values `Y(t) = f(X(t))`. The paper states this for every irreducible chain; see
-`not_asymptotically_stationary`. -/
+do the values `Y(t) = f(X(t))`.
+
+Departure from the paper: the paper claims this for every irreducible chain. It fails for a periodic
+chain (`not_asymptotically_stationary`), for which it holds in the mean
+(`asymptotically_stationary_mean`). -/
 theorem asymptotically_stationary (hP : P ∈ Matrix.rowStochastic ℝ S) (hprim : P.IsPrimitive)
     (hπ : MarkovChain.IsStationary P π) {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω}
     [IsProbabilityMeasure Pr] {μ : S → ℝ} {X : ℕ → Ω → S} (hX : IsMarkovChain Pr μ P X) (k : ℕ) :
@@ -163,9 +166,36 @@ theorem asymptotically_stationary (hP : P ∈ Matrix.rowStochastic ℝ S) (hprim
   simp only [hsum]
   exact tendsto_finsetSum _ fun x _ ↦ hpath x
 
-/-- **Asymptotic stationarity in the mean** (`2.1:asymptotically-stationary-mean`), p. 98: for every
+/-- The mean of `Î` tends to `E_π(f)`, for every initial distribution. -/
+theorem tendsto_integral_timeMean (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducible)
+    (hπ : MarkovChain.IsStationary P π) (f : S → ℝ) {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω}
+    [IsProbabilityMeasure Pr] {μ : S → ℝ} {X : ℕ → Ω → S} (hX : IsMarkovChain Pr μ P X) :
+    Tendsto (fun N : ℕ ↦ ∫ ω, timeMean (fun t ω ↦ f (X t ω)) N ω ∂Pr) atTop
+      (𝓝 (∑ i, f i * π i)) := by
+  obtain ⟨B, hB⟩ := MarkovChain.exists_abs_integral_centredSum_le hP hirr hπ f
+  have hlim := tendsto_one_div_atTop_nhds_zero_nat.const_mul B
+  rw [mul_zero] at hlim
+  refine tendsto_iff_norm_sub_tendsto_zero.2
+    (squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ hlim)
+  filter_upwards [eventually_gt_atTop 0] with N hN
+  have hint : Integrable (timeMean (fun t ω ↦ f (X t ω)) N) Pr :=
+    (integrable_finsetSum _ fun t _ ↦ Integrable.of_finite.comp_measurable (hX.1 t)).div_const _
+  have h1 : ∫ ω, timeMean (fun t ω ↦ f (X t ω)) N ω ∂Pr - ∑ i, f i * π i =
+      (∫ ω, MarkovChain.centredSum π f X N ω ∂Pr) / N := by
+    rw [← integral_div]
+    simp only [← timeMean_sub_eq_centredSum_div π f X hN.ne']
+    rw [integral_sub hint (integrable_const _)]
+    simp
+  rw [h1, Real.norm_eq_abs, abs_div, Nat.abs_cast, mul_one_div]
+  gcongr
+  exact hB _ Pr μ X hX N
+
+/-- **Asymptotic stationarity in the mean** (`2.1:asymptotically-stationary-mean`): for every
 irreducible `P`, the averages over `t = 1, …, N` of the joint distributions of `X(t), …, X(t + k)`
-tend to the joint distribution for the stationary process. -/
+tend to the joint distribution for the stationary process.
+
+Departure from the paper: this is what remains, for periodic chains, of the claim of p. 98 that the
+process is asymptotically stationary. -/
 theorem asymptotically_stationary_mean (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducible)
     (hπ : MarkovChain.IsStationary P π) {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω}
     [IsProbabilityMeasure Pr] {μ : S → ℝ} {X : ℕ → Ω → S} (hX : IsMarkovChain Pr μ P X) {k : ℕ}
@@ -174,13 +204,6 @@ theorem asymptotically_stationary_mean (hP : P ∈ Matrix.rowStochastic ℝ S) (
         (∑ t ∈ Icc 1 N, Pr.real {ω | ∀ u : Fin (k + 1), X (t + u) ω = x u}) / N) atTop
       (𝓝 (π (x 0) * ∏ u : Fin k, P (x u.castSucc) (x u.succ))) := by
   let f : S → ℝ := fun i ↦ if i = x 0 then 1 else 0
-  have hfπ : ∑ i, f i * π i = π (x 0) := by simp [f]
-  have hterm (t : ℕ) : MemLp (fun ω ↦ f (X t ω)) 2 Pr := by
-    have hf : Measurable f := .of_discrete
-    refine MemLp.of_bound (hf.comp (hX.1 t)).aestronglyMeasurable 1 (ae_of_all _ fun ω ↦ ?_)
-    by_cases h : X t ω = x 0 <;> simp [f, h]
-  have hmeas (N : ℕ) : MemLp (timeMean (fun t ω ↦ f (X t ω)) N) 2 Pr :=
-    (memLp_finsetSum (Icc 1 N) fun t _ ↦ hterm t).mul_const (N : ℝ)⁻¹
   have hint (t : ℕ) : ∫ ω, f (X t ω) ∂Pr = Pr.real {ω | X t ω = x 0} := by
     have : (fun ω ↦ f (X t ω)) = {ω | X t ω = x 0}.indicator 1 := by
       ext ω
@@ -190,32 +213,24 @@ theorem asymptotically_stationary_mean (hP : P ∈ Matrix.rowStochastic ℝ S) (
   have hmean (N : ℕ) : ∫ ω, timeMean (fun t ω ↦ f (X t ω)) N ω ∂Pr =
       (∑ t ∈ Icc 1 N, Pr.real {ω | X t ω = x 0}) / N := by
     simp only [timeMean]
-    rw [integral_div, integral_finsetSum]
-    · simp only [hint]
-    · exact fun t _ ↦ (hterm t).integrable one_le_two
-  have hsq := External.Chung1960.tendsto_meanSquare_timeMean hP hirr hπ f hX
-  rw [hfπ] at hsq
-  have hlim : Tendsto (fun N : ℕ ↦ ∫ ω, timeMean (fun t ω ↦ f (X t ω)) N ω ∂Pr) atTop
-      (𝓝 (π (x 0))) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun N ↦ ?_)
-      (by simpa using (Real.continuous_sqrt.tendsto 0).comp hsq)
-    have hY : MemLp (fun ω ↦ timeMean (fun t ω ↦ f (X t ω)) N ω - π (x 0)) 2 Pr :=
-      (hmeas N).sub (memLp_const _)
-    have hvar := variance_eq_sub hY
-    have h0 := variance_nonneg (fun ω ↦ timeMean (fun t ω ↦ f (X t ω)) N ω - π (x 0)) Pr
-    rw [hvar, integral_sub ((hmeas N).integrable one_le_two) (integrable_const _)] at h0
-    simp only [integral_const, probReal_univ, one_smul, Pi.pow_apply] at h0
-    exact Real.abs_le_sqrt (by linarith)
+    rw [integral_div, integral_finsetSum (f := fun t ω ↦ f (X t ω)) _ fun t _ ↦
+      (Integrable.of_finite (f := f)).comp_measurable (hX.1 t)]
+    simp only [hint]
+  have hlim := tendsto_integral_timeMean hP hirr hπ f hX
+  rw [show ∑ i, f i * π i = π (x 0) by simp [f]] at hlim
   simp only [hmean] at hlim
   simp only [chain_measureReal_path hP hX, ← sum_mul, mul_div_right_comm]
   exact hlim.mul_const _
 
-/-- **A periodic chain is not asymptotically stationary** (`2.1:periodic`), p. 98: for the
-irreducible chain on two states that always changes state, started from one of them, the
-distribution of `X(t)` does not converge. -/
+/-- **A periodic chain is not asymptotically stationary** (`2.1:periodic`): for the irreducible
+chain on two states that always changes state, started from one of them, the distribution of `X(t)`
+does not converge. The chain exists: it is `X(t) = t mod 2`.
+
+Departure from the paper: this is a counterexample to the claim of p. 98 that the process is
+asymptotically stationary for every irreducible `P`. -/
 theorem not_asymptotically_stationary :
     ∃ P : Matrix (Fin 2) (Fin 2) ℝ, P ∈ Matrix.rowStochastic ℝ (Fin 2) ∧ P.IsIrreducible ∧
+      IsMarkovChain (Measure.dirac ()) (Pi.single 0 1) P (fun t _ ↦ Fin.ofNat 2 t) ∧
       ∀ (Ω : Type u) [MeasurableSpace Ω] (Pr : Measure Ω) [IsProbabilityMeasure Pr]
         (X : ℕ → Ω → Fin 2), IsMarkovChain Pr (Pi.single 0 1) P X →
           ¬ ∃ l : ℝ, Tendsto (fun t ↦ Pr.real {ω | X t ω = 0}) atTop (𝓝 l) := by
@@ -224,7 +239,13 @@ theorem not_asymptotically_stationary :
     refine ⟨fun i j ↦ ?_, fun i ↦ ?_⟩
     · fin_cases i <;> fin_cases j <;> simp
     · fin_cases i <;> simp
-  refine ⟨!![0, 1; 1, 0], hmem, ?_, fun Ω _ Pr _ X hX ↦ ?_⟩
+  have hentry (i j : Fin 2) :
+      (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ) i j = if j = i + 1 then 1 else 0 := by
+    fin_cases i <;> fin_cases j <;> simp
+  have hnext (t : ℕ) : Fin.ofNat 2 (t + 1) = Fin.ofNat 2 t + 1 := by
+    ext
+    simp [Fin.val_add]
+  refine ⟨!![0, 1; 1, 0], hmem, ?_, ⟨fun _ ↦ .of_discrete, fun N x ↦ ?_⟩, fun Ω _ Pr _ X hX ↦ ?_⟩
   · rw [Matrix.isIrreducible_iff_exists_pow_pos hmem.1]
     intro i j
     rcases eq_or_ne i j with rfl | hij
@@ -232,6 +253,35 @@ theorem not_asymptotically_stationary :
       fin_cases i <;> simp [pow_two, Matrix.mul_apply]
     · refine ⟨1, one_pos, ?_⟩
       fin_cases i <;> fin_cases j <;> simp at hij ⊢
+  · by_cases h : ∀ t : Fin (N + 1), Fin.ofNat 2 t = x t
+    · have h0 : x 0 = 0 := (h 0).symm
+      have h1 (t : Fin N) : x t.succ = x t.castSucc + 1 := by
+        rw [← h, ← h]
+        exact hnext t
+      have h2 : {ω : Unit | ∀ t : Fin (N + 1), Fin.ofNat 2 t = x t} = Set.univ :=
+        Set.eq_univ_of_forall fun _ ↦ h
+      refine (congrArg _ h2).trans ?_
+      simp [h0, h1, hentry]
+    · have h2 : (Pi.single 0 1 : Fin 2 → ℝ) (x 0) *
+          ∏ t : Fin N, (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℝ) (x t.castSucc) (x t.succ) =
+            0 := by
+        by_contra hne
+        obtain ⟨h3, h4⟩ := mul_ne_zero_iff.1 hne
+        have h0 : x 0 = 0 := by
+          by_contra h0
+          exact h3 (Pi.single_eq_of_ne h0 _)
+        refine h fun t ↦ ?_
+        induction t using Fin.induction with
+        | zero => exact h0.symm
+        | succ t ih =>
+          have h5 := prod_ne_zero_iff.1 h4 t (mem_univ t)
+          rw [hentry, ite_ne_right_iff] at h5
+          rw [h5.1, ← ih]
+          exact hnext t
+      have h6 : {ω : Unit | ∀ t : Fin (N + 1), Fin.ofNat 2 t = x t} = ∅ :=
+        Set.eq_empty_of_forall_notMem fun _ ↦ h
+      rw [h2, ENNReal.ofReal_zero]
+      exact (congrArg _ h6).trans measure_empty
   · have hsucc (t : ℕ) : Pr.real {ω | X (t + 1) ω = 0} = 1 - Pr.real {ω | X t ω = 0} := by
       have h := chain_sum_measureReal (Pr := Pr) hX.1 t
       rw [Fin.sum_univ_two] at h

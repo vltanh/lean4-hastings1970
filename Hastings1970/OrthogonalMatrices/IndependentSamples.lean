@@ -47,8 +47,10 @@ private theorem gramSchmidt_isometry {E : Type*} [NormedAddCommGroup E] [InnerPr
     rw [ih j (Finset.mem_Iio.1 hj), Submodule.starProjection_singleton,
       Submodule.starProjection_singleton, L.inner_map_map, L.norm_map, map_smul]
 
-/-- **The transformed vectors** (`3:gramschmidt-equivariant`), p. 108: an orthogonal transformation
-of the `x_i` transforms the `y_i` in the same way. -/
+/-- **The transformed vectors** (`3:gramschmidt-equivariant`): an orthogonal transformation of the
+`x_i` transforms the `y_i` in the same way. The paper does not state this step of what "is easy to
+see" on p. 108, that the joint distribution of the `y_i` is unchanged by an orthogonal
+transformation. -/
 theorem orthonormalized_mulVec {H : Matrix (Fin m) (Fin m) ℝ} (hH : H ∈ unitaryGroup (Fin m) ℝ)
     (x : Fin k → Fin m → ℝ) :
     orthonormalized (fun i ↦ H *ᵥ x i) = H * orthonormalized x := by
@@ -522,16 +524,41 @@ theorem gramSchmidt_count {n k : ℕ} (x : Fin k → Fin (n + 1) → ℝ) :
     omega
   omega
 
-/-- **The comparison of the two methods** (`3:comparison`), p. 108: when `f` is evaluated only at
-the times `T, 2T, …`, the `6kT` operations of the Markov chain method between two evaluations are as
-many as the `2mk²` operations of the Gram-Schmidt method when `T = mk/3`. -/
-theorem comparable_times {m k T : ℝ} (hk : 0 < k) : 6 * k * T = 2 * m * k ^ 2 ↔ T = m * k / 3 := by
-  constructor
-  · intro h
-    have : 6 * k * T = 6 * k * (m * k / 3) := by rw [h]; ring
-    exact mul_left_cancel₀ (by positivity) this
-  · rintro rfl
+/-- **The comparison of the two methods** (`3:comparison`), p. 108: let `f` be evaluated only at the
+times `T, 2T, …`. The arithmetic operations of the Markov chain method between two evaluations, `T`
+times the `C = 6k` operations of a step, are as many as `2mk²` when `T = mk/3`. They are as many as
+the operations `A` of a Gram-Schmidt orthonormalization, for `k ≤ m`, at a `T` between `mk/3` and
+`mk/3 + m/6`. The count leaves out the `mk` normal deviates and the `k` square roots of the one
+method, and the cosines and sines of the other. -/
+theorem comparable_times {n k : ℕ} (hk : 0 < k) (hkn : k ≤ n + 1) (x : Fin k → Fin (n + 1) → ℝ)
+    {i j : Fin (n + 1)} (hij : i ≠ j) (θ : ℝ) (H : Matrix (Fin (n + 1)) (Fin k) ℝ) :
+    let m : ℝ := n + 1
+    let C : ℝ := (Counted.rotateRows (Real.cos θ) (Real.sin θ) (H i) (H j)).arithmetic
+    let A : ℝ := (Counted.gramSchmidt x).arithmetic
+    (∀ T : ℝ, T * C = 2 * m * k ^ 2 ↔ T = m * k / 3) ∧
+      ∀ T : ℝ, T * C = A → m * k / 3 ≤ T ∧ T ≤ m * k / 3 + m / 6 := by
+  intro m C A
+  have hC : C = 6 * k := by
+    have h := (rotateRows_count hij θ H).2.1
+    simp only [C, h]
+    push_cast
     ring
+  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
+  obtain ⟨h1, h2⟩ := (gramSchmidt_count x).2.2.2 hkn
+  have h1' : 2 * m * k ^ 2 ≤ A := by simpa [m] using Nat.cast_le (α := ℝ).2 h1
+  have h2' : A ≤ 2 * m * k ^ 2 + m * k := by simpa [m] using Nat.cast_le (α := ℝ).2 h2
+  refine ⟨fun T ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩, fun T h ↦ ⟨?_, ?_⟩⟩
+  · rw [hC] at h
+    refine mul_right_cancel₀ (b := (6 * k : ℝ)) (by positivity) (h.trans ?_)
+    ring
+  · rw [hC, h]
+    ring
+  · rw [hC] at h
+    refine le_of_mul_le_mul_right (a := (6 * k : ℝ)) ?_ (by positivity)
+    linarith
+  · rw [hC] at h
+    refine le_of_mul_le_mul_right (a := (6 * k : ℝ)) ?_ (by positivity)
+    linarith
 
 end Operations
 

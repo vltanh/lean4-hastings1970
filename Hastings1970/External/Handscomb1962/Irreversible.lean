@@ -81,9 +81,9 @@ the reversibility condition fails as soon as some cycle has more than two states
 with positive probability. -/
 theorem IsCyclicInSubsets.not_reversible {P : Matrix S S ℝ} {π : S → ℝ} (hπ : ∀ i, 0 < π i)
     {c : S → B} {σ : Equiv.Perm S} {w : B → ℝ} (h : IsCyclicInSubsets P π c σ w) {i : S}
-    (hi : σ i ≠ i) (hi2 : σ (σ i) ≠ i) (hw : 0 < w (c i)) :
-    ¬ ∀ i j, π i * P i j = π j * P j i := by
+    (hi2 : σ (σ i) ≠ i) (hw : 0 < w (c i)) : ¬ ∀ i j, π i * P i j = π j * P j i := by
   intro hrev
+  have hi : σ i ≠ i := fun hi ↦ hi2 (by rw [hi, hi])
   have h1 : P i (σ i) = w (c i) := by
     rw [h.cyclic i (σ i) (h.class_eq i).symm hi, ite_eq_left rfl]
   have h2 : P (σ i) i = 0 := by
@@ -93,7 +93,7 @@ theorem IsCyclicInSubsets.not_reversible {P : Matrix S S ℝ} {π : S → ℝ} (
   exact (mul_pos (hπ i) hw).ne' this
 
 /-- **An example of an irreversible `P`** (`2.2:handscomb-example`), p. 101 of Hastings (1970): the
-cycle on three equally probable states is an irreducible chain of the form that Handscomb describes,
+cycle on three equally probable states is an irreducible chain of the form that Hastings describes,
 and the reversibility condition fails. -/
 theorem exists_isCyclicInSubsets_not_reversible :
     ∃ P : Matrix (Fin 3) (Fin 3) ℝ, P ∈ Matrix.rowStochastic ℝ (Fin 3) ∧ P.IsIrreducible ∧
@@ -127,6 +127,6 @@ theorem exists_isCyclicInSubsets_not_reversible :
     · refine ⟨2, two_pos, ?_⟩
       rw [h2]
       fin_cases i <;> fin_cases j <;> simp at h h' ⊢
-  · exact hcyc.not_reversible (i := 0) (fun _ ↦ by norm_num) (by decide) (by decide) one_pos
+  · exact hcyc.not_reversible (i := 0) (fun _ ↦ by norm_num) (by decide) one_pos
 
 end External.Handscomb1962

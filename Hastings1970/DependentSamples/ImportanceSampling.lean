@@ -79,16 +79,6 @@ private theorem le_timeMean {F : S → ℝ} {c : ℝ} (hc : ∀ s, c ≤ F s) (X
   calc c * N = ∑ _t ∈ Icc 1 N, c := by simp [mul_comm]
     _ ≤ _ := sum_le_sum fun t _ ↦ hc _
 
-omit [DecidableEq S] in
-/-- The deviation of the mean from its limit is the centred sum divided by `N`. -/
-private theorem timeMean_sub (ρ F : S → ℝ) (X : ℕ → Ω → S) {N : ℕ} (hN : 0 < N) (ω : Ω) :
-    timeMean (fun t ω ↦ F (X t ω)) N ω - ∑ s, F s * ρ s =
-      MarkovChain.centredSum ρ F X N ω / N := by
-  have hN' : (N : ℝ) ≠ 0 := by exact_mod_cast hN.ne'
-  simp only [timeMean, MarkovChain.centredSum, sum_sub_distrib, sum_const, Nat.card_Icc,
-    add_tsub_cancel_right, nsmul_eq_mul]
-  field_simp
-
 omit [Fintype S] [DecidableEq S] in
 /-- `Ȳ - I Z̄` is the mean of the values of `(f - I) π / π'`. -/
 private theorem timeMean_sub_mul (π π' f : S → ℝ) (I : ℝ) (X : ℕ → Ω → S) (N : ℕ) (ω : Ω) :
@@ -224,57 +214,6 @@ theorem denominator_one (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrre
 
 /-! ### Limits of variances and covariances -/
 
-/-- **The covariances of the means**: `N cov(F̄, Ḡ)` has a limit, the same for every initial law. -/
-private theorem exists_tendsto_covariance_timeMean (hP : P ∈ Matrix.rowStochastic ℝ S)
-    (hirr : P.IsIrreducible) {ρ : S → ℝ} (hρ : MarkovChain.IsStationary P ρ) (F G : S → ℝ) :
-    ∃ c : ℝ, ∀ (Ω : Type u) [MeasurableSpace Ω] (Pr : Measure Ω) [IsProbabilityMeasure Pr]
-      (μ : S → ℝ) (X : ℕ → Ω → S), IsMarkovChain Pr μ P X →
-        Tendsto (fun N : ℕ ↦ N * cov[timeMean (fun t ω ↦ F (X t ω)) N,
-          timeMean (fun t ω ↦ G (X t ω)) N; Pr]) atTop (𝓝 c) := by
-  obtain ⟨c, C, hC⟩ := MarkovChain.exists_abs_integral_mul_sub_le.{u} hP hirr hρ F G
-  obtain ⟨A, hA⟩ := MarkovChain.exists_abs_integral_centredSum_le.{u} hP hirr hρ F
-  obtain ⟨B, hB⟩ := MarkovChain.exists_abs_integral_centredSum_le.{u} hP hirr hρ G
-  refine ⟨c, fun Ω _ Pr _ μ X hX ↦ ?_⟩
-  have hroot : Tendsto (fun N : ℕ ↦ C * (1 / √(N : ℝ)) + A * B * (1 / (N : ℝ))) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun N : ℕ ↦ 1 / √(N : ℝ)) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
-    simpa using (h1.const_mul C).add (tendsto_one_div_atTop_nhds_zero_nat.const_mul (A * B))
-  refine tendsto_iff_norm_sub_tendsto_zero.2
-    (squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ hroot)
-  filter_upwards [eventually_gt_atTop 0] with N hN
-  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  have h1 (F : S → ℝ) : timeMean (fun t ω ↦ F (X t ω)) N =
-      fun ω ↦ (N : ℝ)⁻¹ * MarkovChain.centredSum ρ F X N ω + ∑ s, F s * ρ s := by
-    funext ω
-    rw [← sub_eq_iff_eq_add, timeMean_sub ρ F X hN, div_eq_inv_mul]
-  have h2 (F : S → ℝ) : MemLp (MarkovChain.centredSum ρ F X N) 2 Pr := by
-    have h3 : MarkovChain.centredSum ρ F X N =
-        fun ω ↦ N * (timeMean (fun t ω ↦ F (X t ω)) N ω - ∑ s, F s * ρ s) := by
-      funext ω
-      rw [timeMean_sub ρ F X hN, mul_div_cancel₀ _ hN'.ne']
-    rw [h3]
-    exact ((memLp_timeMean hX.1 F N 2).sub (memLp_const _)).const_mul _
-  have h4 (F : S → ℝ) := ((h2 F).const_mul (N : ℝ)⁻¹).integrable one_le_two
-  rw [h1 F, h1 G, covariance_add_const_left (h4 F), covariance_add_const_right (h4 G),
-    covariance_const_mul_left, covariance_const_mul_right, covariance_eq_sub (h2 F) (h2 G)]
-  have h5 := hC Ω Pr μ X hX N
-  have h6 := mul_le_mul (hA Ω Pr μ X hX N) (hB Ω Pr μ X hX N) (abs_nonneg _)
-    ((abs_nonneg _).trans (hA Ω Pr μ X hX N))
-  rw [← abs_mul] at h6
-  set p := ∫ ω, MarkovChain.centredSum ρ F X N ω * MarkovChain.centredSum ρ G X N ω ∂Pr with hp
-  set q := (∫ ω, MarkovChain.centredSum ρ F X N ω ∂Pr) *
-    ∫ ω, MarkovChain.centredSum ρ G X N ω ∂Pr with hq
-  have h7 : (N : ℝ) * ((N : ℝ)⁻¹ * ((N : ℝ)⁻¹ * (p - q))) - c = (p - N * c - q) / N := by
-    field_simp
-    ring
-  change ‖(N : ℝ) * ((N : ℝ)⁻¹ * ((N : ℝ)⁻¹ * (p - q))) - c‖ ≤ _
-  rw [h7, Real.norm_eq_abs, abs_div, Nat.abs_cast]
-  calc |p - N * c - q| / N ≤ (C * √N + A * B) / N := by
-        gcongr
-        exact (abs_sub _ _).trans (add_le_add h5 h6)
-    _ = C * (√N / N) + A * B * (1 / N) := by ring
-    _ = C * (1 / √N) + A * B * (1 / N) := by rw [Real.sqrt_div_self']
-
 /-- **The fourth moment of the mean** about its limit is of order `1 / N ^ 2`, uniformly in the
 initial law. -/
 private theorem exists_integral_timeMean_pow_four_le (hP : P ∈ Matrix.rowStochastic ℝ S)
@@ -285,40 +224,18 @@ private theorem exists_integral_timeMean_pow_four_le (hP : P ∈ Matrix.rowStoch
   obtain ⟨C, hC⟩ := MarkovChain.exists_integral_pow_four_le.{u} hP hirr hρ F
   refine ⟨|C|, abs_nonneg C, fun Ω _ Pr _ μ X hX N hN ↦ ?_⟩
   have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  simp only [timeMean_sub ρ F X hN, div_pow]
+  simp only [timeMean_sub_eq_centredSum_div ρ F X hN.ne', div_pow]
   rw [integral_div]
   calc (∫ ω, MarkovChain.centredSum ρ F X N ω ^ 4 ∂Pr) / N ^ 4 ≤ |C| * N ^ 2 / N ^ 4 := by
         gcongr
         exact (hC Ω Pr μ X hX N).trans (by gcongr; exact le_abs_self C)
     _ = |C| / N ^ 2 := by field_simp
 
-/-- The mean of `F̄` tends to the mean of `F` under the stationary law. -/
-private theorem tendsto_integral_timeMean (hP : P ∈ Matrix.rowStochastic ℝ S)
-    (hirr : P.IsIrreducible) {ρ : S → ℝ} (hρ : MarkovChain.IsStationary P ρ) (F : S → ℝ)
-    {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω} [IsProbabilityMeasure Pr] {μ : S → ℝ}
-    {X : ℕ → Ω → S} (hX : IsMarkovChain Pr μ P X) :
-    Tendsto (fun N : ℕ ↦ ∫ ω, timeMean (fun t ω ↦ F (X t ω)) N ω ∂Pr) atTop
-      (𝓝 (∑ s, F s * ρ s)) := by
-  obtain ⟨B, hB⟩ := MarkovChain.exists_abs_integral_centredSum_le hP hirr hρ F
-  have hlim := tendsto_one_div_atTop_nhds_zero_nat.const_mul B
-  rw [mul_zero] at hlim
-  refine tendsto_iff_norm_sub_tendsto_zero.2
-    (squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ hlim)
-  filter_upwards [eventually_gt_atTop 0] with N hN
-  have h1 : ∫ ω, timeMean (fun t ω ↦ F (X t ω)) N ω ∂Pr - ∑ s, F s * ρ s =
-      (∫ ω, MarkovChain.centredSum ρ F X N ω ∂Pr) / N := by
-    rw [← integral_div]
-    simp only [← timeMean_sub ρ F X hN]
-    rw [integral_sub ((memLp_timeMean hX.1 F N 1).integrable le_rfl) (integrable_const _)]
-    simp
-  rw [h1, Real.norm_eq_abs, abs_div, Nat.abs_cast, mul_one_div]
-  gcongr
-  exact hB _ Pr μ X hX N
-
 /-- **The variance of the ratio** (`2.5:ratiovariance`), p. 103: for `Î = Ȳ / Z̄`,
 `var(Ȳ / Z̄) ≃ {var(Ȳ) - 2 I cov(Ȳ, Z̄) + I² var(Z̄)} / {E(Z̄)}²`. For the chain with stationary
-distribution proportional to `π'`, `N` times either side has the same limit as `N → ∞`. The paper
-prints `var(Z)` for `var(Z̄)`. -/
+distribution proportional to `π'`, `N` times either side has the same limit as `N → ∞`.
+
+Departure from the paper, a misprint: the paper has `var(Z)` for `var(Z̄)`. -/
 theorem ratio_variance (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducible)
     (hπ : ∀ i, 0 < π i) (hπ' : ∀ i, 0 < π' i) (hs : Matrix.vecMul π' P = π') (f : S → ℝ) :
     ∃ v : ℝ, ∀ (Ω : Type u) [MeasurableSpace Ω] (Pr : Measure Ω) [IsProbabilityMeasure Pr]
@@ -336,9 +253,9 @@ theorem ratio_variance (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrred
   let F : S → ℝ := fun i ↦ f i * π i / π' i
   let G : S → ℝ := fun i ↦ π i / π' i
   obtain ⟨c, hc, hcG⟩ := exists_pos_le (F := G) fun i ↦ div_pos (hπ i) (hπ' i)
-  obtain ⟨v₁, h₁⟩ := exists_tendsto_covariance_timeMean.{u} hP hirr hρ F F
-  obtain ⟨v₂, h₂⟩ := exists_tendsto_covariance_timeMean.{u} hP hirr hρ F G
-  obtain ⟨v₃, h₃⟩ := exists_tendsto_covariance_timeMean.{u} hP hirr hρ G G
+  obtain ⟨v₁, h₁⟩ := chain_blockCovariance.{u} hP hirr hρ F F
+  obtain ⟨v₂, h₂⟩ := chain_blockCovariance.{u} hP hirr hρ F G
+  obtain ⟨v₃, h₃⟩ := chain_blockCovariance.{u} hP hirr hρ G G
   obtain ⟨C₁, hC₁, hF4⟩ := exists_integral_timeMean_pow_four_le.{u} hP hirr hρ F
   obtain ⟨C₂, hC₂, hG4⟩ := exists_integral_timeMean_pow_four_le.{u} hP hirr hρ G
   have hb : 0 < weightedMean π' G :=
@@ -356,8 +273,8 @@ theorem ratio_variance (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrred
       2 * I * cov[timeMean Y N, timeMean Z N; Pr] + I ^ 2 * Var[timeMean Z N; Pr]) /
         (∫ ω, timeMean Z N ω ∂Pr) ^ 2)) atTop
       (𝓝 ((v₁ - 2 * I * v₂ + I ^ 2 * v₃) / weightedMean π' G ^ 2)) := by
-    refine ((((h₁ Ω Pr μ X hX).sub ((h₂ Ω Pr μ X hX).const_mul (2 * I))).add
-      ((h₃ Ω Pr μ X hX).const_mul (I ^ 2))).div (hEZ.pow 2) (pow_ne_zero 2 hb.ne')).congr
+    refine ((((h₁ Ω Pr μ X hX).1.sub ((h₂ Ω Pr μ X hX).1.const_mul (2 * I))).add
+      ((h₃ Ω Pr μ X hX).1.const_mul (I ^ 2))).div (hEZ.pow 2) (pow_ne_zero 2 hb.ne')).congr
         fun N ↦ ?_
     rw [← covariance_self (hmeasF N).aemeasurable, ← covariance_self (hmeasG N).aemeasurable]
     simp only [F, G, Y, Z, Pi.div_apply]
@@ -612,7 +529,9 @@ private theorem numerator_eq {Ω : Type*} {Y Z D : ℕ → Ω → ℝ} {I : ℝ}
 /-- **The estimate of the variance of the ratio** (`2.5:ratiovariance-estimate`), p. 103: the
 variance of `Î` may be estimated by `(s²_Ȳ - 2 Î s_ȲZ̄ + Î² s²_Z̄) / Z̄²`, with `s²_Ȳ`, `s_ȲZ̄` and
 `s²_Z̄` obtained as in (2) and (3): with `L` blocks of `K → ∞` observations, `N` times its mean, `N
-= LK`, has the same limit as `N var(Î)`. The paper prints `s_Z̄` for `s²_Z̄` in the formula. -/
+= LK`, has the same limit as `N var(Î)`.
+
+Departure from the paper, a misprint: the paper has `s_Z̄` for `s²_Z̄` in the formula. -/
 theorem ratio_variance_estimate (hP : P ∈ Matrix.rowStochastic ℝ S)
     (hirr : P.IsIrreducible) (hπ : ∀ i, 0 < π i) (hπ' : ∀ i, 0 < π' i)
     (hs : Matrix.vecMul π' P = π') (f : S → ℝ) {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω}
@@ -713,7 +632,8 @@ theorem ratio_variance_estimate (hP : P ∈ Matrix.rowStochastic ℝ S)
     exact hδ K hK ω
   -- the limit of the main term is `v b²`
   obtain ⟨w, hw⟩ := chain_blockCovariance hP hirr hρ g g
-  obtain ⟨hcov, hmain⟩ := hw Ω Pr μ X hX L hL
+  obtain ⟨hcov, hblocks⟩ := hw Ω Pr μ X hX
+  have hmain := hblocks L hL
   have hwv : w / b ^ 2 = v := by
     obtain ⟨v', hv'⟩ := ratio_variance hP hirr hπ hπ' hs f
     obtain ⟨h1, h2⟩ := hv' Ω Pr μ X hX
@@ -722,8 +642,8 @@ theorem ratio_variance_estimate (hP : P ∈ Matrix.rowStochastic ℝ S)
       have h := tendsto_integral_timeMean hP hirr hρ G hX
       rw [sum_mul_normalize] at h
       exact h
-    refine tendsto_nhds_unique ((hcov.div ((hEZ.comp hLK).pow 2) (pow_ne_zero 2 hb.ne')).congr
-      fun K ↦ ?_) (h2.comp hLK)
+    refine tendsto_nhds_unique (((hcov.comp hLK).div ((hEZ.comp hLK).pow 2)
+      (pow_ne_zero 2 hb.ne')).congr fun K ↦ ?_) (h2.comp hLK)
     have hY2 : MemLp (timeMean Y (L * K)) 2 Pr := memLp_timeMean hX.1 F (L * K) 2
     have hZ2 : MemLp (timeMean Z (L * K)) 2 Pr := memLp_timeMean hX.1 G (L * K) 2
     have h3 : timeMean D (L * K) = fun ω ↦ timeMean Y (L * K) ω - I * timeMean Z (L * K) ω :=
@@ -753,17 +673,19 @@ theorem ratio_variance_estimate (hP : P ∈ Matrix.rowStochastic ℝ S)
 
 omit [MeasurableSpace S] [DiscreteMeasurableSpace S] in
 /-- **Independent samples from `π'`** (`2.5:independent`), p. 103: with `q_ij = π'_j` for all `i`
-and `j`, `Q` is a transition matrix, and Metropolis's method for `π` gives an irreducible `P` with
-`π` as its unique stationary distribution; so `Î` is a mean of the values `f(X(t))`, without the
-weights `π_i / π'_i`. The weights enter only through the test ratio, `(π_j / π'_j) / (π_i / π'_i)`.
--/
+and `j`, `Q` is a transition matrix, and for every symmetric `s_ij > 0` with `0 ≤ α_ij ≤ 1` the
+matrix `P` of (5) and (6) is irreducible with `π` as its unique stationary distribution. So `E_π(f)`
+is estimated by the mean of the values `f(X(t))` (`2.1:estimate`), without the weights
+`π_i / π'_i`, which enter only through the test ratio `(π_j / π'_j) / (π_i / π'_i)`. -/
 theorem independent_proposals {π π' : S → ℝ} (hπ : ∀ i, 0 < π i) (hπ1 : ∑ i, π i = 1)
-    (hπ' : ∀ i, 0 < π' i) (hπ'1 : ∑ i, π' i = 1) :
+    (hπ' : ∀ i, 0 < π' i) (hπ'1 : ∑ i, π' i = 1) {s : S → S → ℝ} (hs : ∀ i j, s i j = s j i)
+    (hs0 : ∀ i j, 0 < s i j) :
     let Q : Matrix S S ℝ := Matrix.of fun _ j ↦ π' j
-    let P := transitionMatrix Q (acceptance π Q (metropolisS π Q))
-    Q ∈ Matrix.rowStochastic ℝ S ∧ P ∈ Matrix.rowStochastic ℝ S ∧ P.IsIrreducible ∧
-      Matrix.vecMul π P = π ∧ (∀ π'' : S → ℝ, MarkovChain.IsStationary P π'' → π'' = π) ∧
-      ∀ i j, testRatio π Q i j = (π j / π' j) / (π i / π' i) := by
+    let P := transitionMatrix Q (acceptance π Q s)
+    Q ∈ Matrix.rowStochastic ℝ S ∧ (∀ i j, testRatio π Q i j = (π j / π' j) / (π i / π' i)) ∧
+      ((∀ i j, 0 ≤ acceptance π Q s i j ∧ acceptance π Q s i j ≤ 1) →
+        P ∈ Matrix.rowStochastic ℝ S ∧ P.IsIrreducible ∧ Matrix.vecMul π P = π ∧
+          ∀ π'' : S → ℝ, MarkovChain.IsStationary P π'' → π'' = π) := by
   intro Q P
   have hQ : Q ∈ Matrix.rowStochastic ℝ S :=
     Matrix.mem_rowStochastic_iff_sum.2 ⟨fun _ j ↦ (hπ' j).le, fun _ ↦ hπ'1⟩
@@ -773,15 +695,14 @@ theorem independent_proposals {π π' : S → ℝ} (hπ : ∀ i, 0 < π i) (hπ1
     have := (hπ' j).ne'
     simp only [testRatio, Q, Matrix.of_apply]
     field_simp
-  obtain ⟨hP, hst, huniq⟩ := hastings_method hπ hπ1 hQ
-    (fun i j ↦ (metropolis_choice hπ hQ i j).1) fun i j ↦ (metropolis_choice hπ hQ i j).2.1
+  refine ⟨hQ, hratio, fun hα ↦ ?_⟩
+  obtain ⟨hP, hst, huniq⟩ := hastings_method hπ hπ1 hQ hs hα
   have hP0 (i j : S) (hij : i ≠ j) : 0 < P i j := by
-    have h : P i j = π' j * min 1 (testRatio π Q i j) := by
-      simp only [P, transitionMatrix, Matrix.of_apply, ite_eq_right hij]
-      rw [(metropolis_choice hπ hQ i j).2.2 (hπ' j)]
-      rfl
-    rw [h, hratio]
-    have := hπ i; have := hπ j; have := hπ' i; have := hπ' j
+    have := hπ i; have := hπ j; have := hπ' i; have := hπ' j; have := hs0 i j
+    have h : P i j = π' j * (s i j / (1 + (π i * π' j) / (π j * π' i))) := by
+      rw [show P i j = Q i j * acceptance π Q s i j from transitionMatrix_of_ne hij]
+      simp [acceptance, Q, (hπ' i).ne']
+    rw [h]
     positivity
   have hirr : P.IsIrreducible := by
     refine (irreducible_iff hP).2 fun i j ↦ ?_
@@ -800,6 +721,6 @@ theorem independent_proposals {π π' : S → ℝ} (hπ : ∀ i, 0 < π i) (hπ1
         rw [pow_one, h1]
         exact one_pos
     · exact ⟨1, one_pos, by rw [pow_one]; exact hP0 i j hij⟩
-  exact ⟨hQ, hP, hirr, hst, fun π'' h ↦ huniq hirr π'' h.1 h.2.1 h.2.2, hratio⟩
+  exact ⟨hP, hirr, hst, fun π'' h ↦ huniq hirr π'' h.1 h.2.1 h.2.2⟩
 
 end Hastings1970

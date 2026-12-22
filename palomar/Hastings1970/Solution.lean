@@ -100,17 +100,17 @@ theorem estimate {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (h
   Hastings1970.estimate hP hirr ⟨hπ.1, hπ.2, hs⟩ f
 
 /-- **Equations (2) and (3)** (p. 99). For functions `f` and `h` of the states of an irreducible
-chain with any initial distribution, and `L ≥ 2` blocks of `K` observations, `s_ȲZ̄` estimates
-`cov(Ȳ, Z̄)`, and for `h = f`, `s²_Ȳ` estimates `var(Ȳ)`: as `K → ∞`, `N E(s_ȲZ̄)` and `N cov(Ȳ,
-Z̄)`, `N = LK`, have the same limit. -/
+chain with any initial distribution, `s_ȲZ̄` estimates `cov(Ȳ, Z̄)`, and for `h = f`, `s²_Ȳ`
+estimates `var(Ȳ)`: `N cov(Ȳ, Z̄)` has a limit as `N → ∞`, and with `L ≥ 2` blocks of `K → ∞`
+observations, `N = LK`, `N E(s_ȲZ̄)` has the same limit. -/
 theorem equation3 {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducible)
     {π : S → ℝ} (hπ : (∀ i, 0 ≤ π i) ∧ ∑ i, π i = 1) (hs : Matrix.vecMul π P = π) (f h : S → ℝ) :
     ∃ c : ℝ, ∀ (Ω : Type u) [MeasurableSpace Ω] (Pr : Measure Ω) [IsProbabilityMeasure Pr]
-      (μ : S → ℝ) (X : ℕ → Ω → S), IsMarkovChain Pr μ P X → ∀ L : ℕ, 2 ≤ L →
-        Tendsto (fun K : ℕ ↦ (L * K : ℝ) *
-          cov[timeMean (fun t ω ↦ f (X t ω)) (L * K), timeMean (fun t ω ↦ h (X t ω)) (L * K); Pr])
+      (μ : S → ℝ) (X : ℕ → Ω → S), IsMarkovChain Pr μ P X →
+        Tendsto (fun N : ℕ ↦ (N : ℝ) *
+          cov[timeMean (fun t ω ↦ f (X t ω)) N, timeMean (fun t ω ↦ h (X t ω)) N; Pr])
           atTop (𝓝 c) ∧
-        Tendsto (fun K : ℕ ↦ (L * K : ℝ) *
+        ∀ L : ℕ, 2 ≤ L → Tendsto (fun K : ℕ ↦ (L * K : ℝ) *
           ∫ ω, blockCovariance (fun t ω ↦ f (X t ω)) (fun t ω ↦ h (X t ω)) K L ω ∂Pr)
           atTop (𝓝 c) :=
   Hastings1970.chain_blockCovariance hP hirr ⟨hπ.1, hπ.2, hs⟩ f h

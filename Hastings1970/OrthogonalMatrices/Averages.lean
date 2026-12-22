@@ -401,6 +401,155 @@ theorem isProbabilityMeasure_laws (hm : 2 ≤ m) :
   · unfold phasedRotationLaw
     infer_instance
 
+/-- The distribution of `E'_ij(θ)` is s-finite. -/
+instance sFinite_signedRotationLaw : SFinite (signedRotationLaw m) := by
+  unfold signedRotationLaw
+  infer_instance
+
+/-- The distribution of `U'_ij(θ, φ)` is s-finite. -/
+instance sFinite_phasedRotationLaw : SFinite (phasedRotationLaw m) := by
+  unfold phasedRotationLaw
+  infer_instance
+
+/-- The means of the squares of `x cos θ + y sin θ` and `y cos θ - x sin θ` for a uniformly
+distributed angle. -/
+private theorem integral_angleLaw_sq (x y : ℝ) :
+    ∫ θ, (Real.cos θ * x + Real.sin θ * y) ^ 2 ∂angleLaw = (x ^ 2 + y ^ 2) / 2 := by
+  have h1 : ∫ θ in (0 : ℝ)..2 * Real.pi, (Real.cos θ * x + Real.sin θ * y) ^ 2 =
+      Real.pi * (x ^ 2 + y ^ 2) := by
+    have h2 (θ : ℝ) : (Real.cos θ * x + Real.sin θ * y) ^ 2 = Real.cos θ ^ 2 * x ^ 2 +
+        Real.sin θ * Real.cos θ * (2 * x * y) + Real.sin θ ^ 2 * y ^ 2 := by ring
+    simp only [h2]
+    rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
+        (Continuous.intervalIntegrable (by fun_prop) _ _),
+      intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
+        (Continuous.intervalIntegrable (by fun_prop) _ _),
+      intervalIntegral.integral_mul_const, intervalIntegral.integral_mul_const,
+      intervalIntegral.integral_mul_const, integral_cos_sq, integral_sin_mul_cos₁, integral_sin_sq]
+    simp
+    ring
+  rw [angleLaw, ProbabilityTheory.cond, integral_smul_measure, integral_Icc_eq_integral_Ioc,
+    ← intervalIntegral.integral_of_le two_pi_pos.le, h1, Real.volume_Icc, sub_zero,
+    ENNReal.toReal_inv, ENNReal.toReal_ofReal two_pi_pos.le, smul_eq_mul]
+  field_simp
+
+/-- The mean of a function of a pair `(i, j)` selected at random with `i ≠ j`. -/
+private theorem integral_pairLaw (g : Fin m × Fin m → ℝ) :
+    ∫ p, g p ∂pairLaw m = (∑ p ∈ Finset.univ.offDiag, g p) / (m * (m - 1)) := by
+  have hs : {p : Fin m × Fin m | p.1 ≠ p.2} =
+      ((Finset.univ.offDiag : Finset (Fin m × Fin m)) : Set (Fin m × Fin m)) := by
+    ext p
+    simp
+  have hc : (((Finset.univ.offDiag : Finset (Fin m × Fin m)).card : ℕ) : ℝ) = m * (m - 1) := by
+    rw [Finset.offDiag_card, Finset.card_univ, Fintype.card_fin,
+      Nat.cast_sub (Nat.le_mul_self m), Nat.cast_mul]
+    ring
+  rw [pairLaw, uniformOn, ProbabilityTheory.cond, integral_smul_measure, hs,
+    setIntegral_finset _ (.of_finite (Finset.finite_toSet _)), Measure.count_apply_finset,
+    ENNReal.toReal_inv, ENNReal.toReal_natCast, hc, smul_eq_mul, div_eq_inv_mul]
+  simp
+
+/-- One step of Example 4: the mean of `h₁₁² + ⋯ + h_mm²` for the matrix `E'_ij(θ) H`. -/
+theorem integral_trace_signedRotationLaw (hm : 2 ≤ m) (H : unitaryGroup (Fin m) ℝ) :
+    ∫ E, ∑ a, (E * H).1 a a ^ 2 ∂signedRotationLaw m =
+      1 + (1 - 1 / (m - 1)) * (∑ a, H.1 a a ^ 2 - 1) := by
+  have := isProbabilityMeasure_pairLaw hm
+  have hcont : Continuous fun E : unitaryGroup (Fin m) ℝ ↦ ∑ a, (E * H).1 a a ^ 2 :=
+    continuous_finsetSum _ fun a _ ↦
+      ((continuous_subtypeVal.comp (continuous_mul_const H)).matrix_elem a a).pow 2
+  have hbound (E : unitaryGroup (Fin m) ℝ) : ‖∑ a, (E * H).1 a a ^ 2‖ ≤ m := by
+    refine (norm_sum_le _ _).trans ((Finset.sum_le_card_nsmul _ _ 1 fun a _ ↦ ?_).trans (by simp))
+    rw [norm_pow]
+    exact pow_le_one₀ (norm_nonneg _) (entry_norm_bound_of_unitary (E * H).2 a a)
+  set f := ∑ a, H.1 a a ^ 2 with hf
+  -- the mean over the angle, the row and the sign, for a pair `i ≠ j`
+  have hpair (p : Fin m × Fin m) (hp : p.1 ≠ p.2) :
+      ∫ z, ∑ a, (toUnitary (signedMatrix p z) * H).1 a a ^ 2 ∂signedLaw =
+        f - (H.1 p.1 p.1 ^ 2 + H.1 p.2 p.2 ^ 2) / 2 +
+          (H.1 p.1 p.2 ^ 2 + H.1 p.2 p.1 ^ 2) / 2 := by
+    obtain ⟨i, j⟩ := p
+    have h1 (z : ℝ × Bool × Bool) : ∑ a, (toUnitary (signedMatrix (i, j) z) * H).1 a a ^ 2 =
+        f - (H.1 i i ^ 2 + H.1 j j ^ 2) + ((Real.cos z.1 * H.1 i i + Real.sin z.1 * H.1 j i) ^ 2 +
+          (Real.cos z.1 * H.1 j j + Real.sin z.1 * -H.1 i j) ^ 2) := by
+      have h2 (a : Fin m) : (toUnitary (signedMatrix (i, j) z) * H).1 a a ^ 2 =
+          (rotation i j z.1 * H.1) a a ^ 2 := by
+        change (((toUnitary (signedMatrix (i, j) z)).1 * H.1) a a) ^ 2 = _
+        rw [toUnitary_val (signedMatrix_mem hp z)]
+        have h3 : (signedMatrix (i, j) z * H.1) a a =
+            (if a = (if z.2.1 then i else j) then (if z.2.2 then 1 else -1) else 1) *
+              (rotation i j z.1 * H.1) a a := by
+          simp only [signedMatrix, signedRotation, Matrix.mul_apply, Matrix.of_apply,
+            Finset.mul_sum, mul_assoc]
+        rw [h3, mul_pow]
+        split_ifs <;> simp
+      have h4 : ∑ a, ((rotation i j z.1 * H.1) a a ^ 2 - H.1 a a ^ 2) =
+          ((rotation i j z.1 * H.1) i i ^ 2 - H.1 i i ^ 2) +
+            ((rotation i j z.1 * H.1) j j ^ 2 - H.1 j j ^ 2) := by
+        refine Fintype.sum_eq_add i j hp fun a ha ↦ ?_
+        rw [rotation_mul_apply_of_ne ha.1 ha.2, sub_self]
+      rw [Finset.sum_sub_distrib, rotation_mul_apply_left hp, rotation_mul_apply_right hp] at h4
+      simp only [h2]
+      linarith
+    simp only [h1, signedLaw]
+    rw [integral_fun_fst (f := fun θ ↦ f - (H.1 i i ^ 2 + H.1 j j ^ 2) +
+      ((Real.cos θ * H.1 i i + Real.sin θ * H.1 j i) ^ 2 +
+        (Real.cos θ * H.1 j j + Real.sin θ * -H.1 i j) ^ 2)), probReal_univ, one_smul]
+    have hi (x y : ℝ) : Integrable (fun θ ↦ (Real.cos θ * x + Real.sin θ * y) ^ 2) angleLaw := by
+      refine Integrable.of_bound (by fun_prop) ((|x| + |y|) ^ 2) (ae_of_all _ fun θ ↦ ?_)
+      rw [norm_pow, Real.norm_eq_abs]
+      gcongr
+      refine (abs_add_le _ _).trans ?_
+      rw [abs_mul, abs_mul]
+      gcongr
+      · exact mul_le_of_le_one_left (abs_nonneg _) (Real.abs_cos_le_one θ)
+      · exact mul_le_of_le_one_left (abs_nonneg _) (Real.abs_sin_le_one θ)
+    have h5 := integral_add (μ := angleLaw) (f := fun _ ↦ f - (H.1 i i ^ 2 + H.1 j j ^ 2))
+      (integrable_const _) ((hi (H.1 i i) (H.1 j i)).add (hi (H.1 j j) (-H.1 i j)))
+    refine h5.trans ?_
+    rw [integral_const, probReal_univ, one_smul]
+    have h6 := integral_add (hi (H.1 i i) (H.1 j i)) (hi (H.1 j j) (-H.1 i j))
+    rw [integral_angleLaw_sq, integral_angleLaw_sq] at h6
+    refine (congrArg _ h6).trans ?_
+    ring
+  have hrow (a : Fin m) : ∑ b, H.1 a b ^ 2 = 1 := by
+    have h := congrFun (congrFun (mem_unitaryGroup_iff.1 H.2) a) a
+    rw [Matrix.mul_apply, Matrix.one_apply_eq] at h
+    simpa [pow_two] using h
+  have hprod : ∫ E, ∑ a, (E * H).1 a a ^ 2 ∂signedRotationLaw m =
+      ∫ p, ∫ z, ∑ a, (toUnitary (signedMatrix p z) * H).1 a a ^ 2 ∂signedLaw ∂pairLaw m := by
+    rw [signedRotationLaw_eq, integral_map measurable_signedMatrix.aemeasurable
+      hcont.aestronglyMeasurable]
+    exact integral_prod (fun z : (Fin m × Fin m) × ℝ × Bool × Bool ↦
+      ∑ a, (toUnitary (signedMatrix z.1 z.2) * H).1 a a ^ 2) (Integrable.of_bound
+        (hcont.measurable.comp measurable_signedMatrix).aestronglyMeasurable m
+          (ae_of_all _ fun _ ↦ hbound _))
+  rw [hprod, integral_congr_ae ((ae_pairLaw m).mono fun p hp ↦ hpair p hp), integral_pairLaw]
+  -- the sum over the pairs `i ≠ j` is the sum over all pairs without the diagonal
+  have hsum : ∑ p ∈ Finset.univ.offDiag, (f - (H.1 p.1 p.1 ^ 2 + H.1 p.2 p.2 ^ 2) / 2 +
+      (H.1 p.1 p.2 ^ 2 + H.1 p.2 p.1 ^ 2) / 2) = m ^ 2 * f - 2 * m * f + m := by
+    have h1 := Finset.sum_union (Finset.disjoint_diag_offDiag (Finset.univ : Finset (Fin m)))
+      (f := fun p : Fin m × Fin m ↦ f - (H.1 p.1 p.1 ^ 2 + H.1 p.2 p.2 ^ 2) / 2 +
+        (H.1 p.1 p.2 ^ 2 + H.1 p.2 p.1 ^ 2) / 2)
+    rw [Finset.diag_union_offDiag, Finset.sum_diag, Finset.sum_product] at h1
+    have h2 : ∑ a, ∑ b, (f - (H.1 a a ^ 2 + H.1 b b ^ 2) / 2 + (H.1 a b ^ 2 + H.1 b a ^ 2) / 2) =
+        m ^ 2 * f - m * f + m := by
+      have h3 : ∑ a, ∑ b, H.1 b a ^ 2 = (m : ℝ) := by
+        rw [Finset.sum_comm]
+        simp [hrow]
+      simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.sum_div, hrow, h3,
+        Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum, ← hf]
+      ring
+    have h4 : ∑ a, (f - (H.1 a a ^ 2 + H.1 a a ^ 2) / 2 + (H.1 a a ^ 2 + H.1 a a ^ 2) / 2) =
+        m * f := by simp
+    simp only [h2, h4] at h1
+    linarith
+  rw [hsum]
+  have hm' : (2 : ℝ) ≤ m := by exact_mod_cast hm
+  have h5 : (m : ℝ) - 1 ≠ 0 := by linarith
+  have h6 : (m : ℝ) ≠ 0 := by linarith
+  field_simp
+  ring
+
 end Laws
 
 section Accepted
@@ -558,46 +707,45 @@ variable {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [Measura
   {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant]
 
 /-- **The invariant measure** (`3:invariant`), pp. 105-106: for the left invariant measure `μ`,
-`{dH'}` and `{dH}` are equal, so for the target distribution `μ`, of density `p = 1`, the test ratio
-is unity and, in Metropolis's method, the new state is always the newly computed value `H(t+1) = E
-H(t)`; `μ` is stationary for this process. `G` is any group. The distribution `ν` of `E` is
-unchanged by `E ↦ E⁻¹`, which is the symmetry `q_ij = q_ji` of Metropolis's method. -/
-theorem always_accepted {ν : Measure G} [IsProbabilityMeasure ν] [ν.IsInvInvariant] {p : G → ℝ≥0∞}
-    (hp : ∀ g, p g = 1) :
-    (∀ E : G, μ.map (E * ·) = μ) ∧ μ.withDensity p = μ ∧
-      completeKernel (Kernel.withDensity (leftWalk ν) fun g g' ↦ min 1 (p g' / p g)) = leftWalk ν ∧
-      (leftWalk ν).IsReversible μ ∧ (leftWalk ν).Invariant μ := by
-  obtain rfl : p = 1 := funext hp
-  refine ⟨map_mul_left_eq_self μ, withDensity_one, ?_, leftWalk_isReversible, leftWalk_invariant⟩
-  have h1 : Kernel.withDensity (leftWalk ν)
-      (fun g g' ↦ min 1 ((1 : G → ℝ≥0∞) g' / (1 : G → ℝ≥0∞) g)) = leftWalk ν := by
-    simp
+`{dH'}` and `{dH}` are equal, so for the target distribution `μ`, whose density is `1`, the test
+ratio is unity and, in Metropolis's method, the new state is always the newly computed value
+`H(t+1) = E H(t)`; `μ` is stationary for this process. `G` is any group. When the distribution `ν`
+of `E` is unchanged by `E ↦ E⁻¹`, which is the symmetry `q_ij = q_ji` of Metropolis's method, the
+reversibility condition holds too. -/
+theorem always_accepted {ν : Measure G} [IsProbabilityMeasure ν] :
+    (∀ E : G, μ.map (E * ·) = μ) ∧
+      completeKernel (Kernel.withDensity (leftWalk ν) fun _ _ ↦ min 1 (1 / 1)) = leftWalk ν ∧
+      (leftWalk ν).Invariant μ ∧ (ν.IsInvInvariant → (leftWalk ν).IsReversible μ) := by
+  refine ⟨map_mul_left_eq_self μ, ?_, leftWalk_invariant, fun _ ↦ leftWalk_isReversible⟩
+  have h1 : Kernel.withDensity (leftWalk ν) (fun _ _ ↦ min 1 (1 / 1)) = leftWalk ν := by simp
   have h2 : (fun (x : G) (_ : G) ↦ 1 - leftWalk ν x Set.univ) = 0 := by
     ext x y
     simp
   rw [h1, completeKernel, h2, Kernel.withDensity_zero, add_zero]
 
 /-- **Sampling from a distribution on a group** (`3:group`), p. 107: let `g' = h g`, with `h` from a
-distribution `ν` on `G` that is unchanged by `h ↦ h⁻¹`. If the probability element for `g` is `p(g)
-{dμ(g)}`, where `μ` is the left invariant measure, the ratio corresponding to `π_j / π_i` is `p(g')
-/ p(g)`: the translate by `h` of the distribution has the density `p(h⁻¹ g)`, and the process that
-accepts `g'` with probability `min(1, p(g') / p(g))` satisfies the reversibility condition. The
-paper does not state the condition on `ν`; it is the symmetry `q_ij = q_ji` of Metropolis's method,
-without which the test ratio has a further factor. -/
+distribution `ν` on `G`. If the probability element for `g` is `p(g) {dμ(g)}`, where `μ` is the left
+invariant measure, the probability element at `g' = h g` is `p(h g) {dμ(g)}`, so the ratio
+corresponding to `π_j / π_i` is `p(g') / p(g)`, and the process that accepts `g'` with probability
+`min(1, p(g') / p(g))` satisfies the reversibility condition.
+
+Departure from the paper: the paper lets `h` be chosen from some distribution on `G`. Here this
+distribution is unchanged by `h ↦ h⁻¹`, which is the symmetry `q_ij = q_ji` of Metropolis's method.
+Without it the test ratio has a further factor, and `p` need not be stationary. -/
 theorem group_method {ν : Measure G} [IsProbabilityMeasure ν] [ν.IsInvInvariant] {p : G → ℝ≥0∞}
     (hp : Measurable p) (hp' : ∀ g, p g ≠ ∞) :
-    (∀ h : G, (μ.withDensity p).map (h * ·) = μ.withDensity fun g ↦ p (h⁻¹ * g)) ∧
+    (∀ h : G, (μ.withDensity p).map (h⁻¹ * ·) = μ.withDensity fun g ↦ p (h * g)) ∧
       let P := completeKernel (Kernel.withDensity (leftWalk ν) fun g g' ↦ min 1 (p g' / p g))
       IsMarkovKernel P ∧ P.IsReversible (μ.withDensity p) ∧ P.Invariant (μ.withDensity p) := by
   constructor
   · intro h
     ext A hA
-    rw [Measure.map_apply (measurable_const_mul h) hA,
-      withDensity_apply _ (measurable_const_mul h hA), withDensity_apply _ hA,
-      ← lintegral_indicator hA, ← lintegral_indicator (measurable_const_mul h hA),
-      ← lintegral_mul_left_eq_self (A.indicator fun g ↦ p (h⁻¹ * g)) h]
+    rw [Measure.map_apply (measurable_const_mul h⁻¹) hA,
+      withDensity_apply _ (measurable_const_mul h⁻¹ hA), withDensity_apply _ hA,
+      ← lintegral_indicator hA, ← lintegral_indicator (measurable_const_mul h⁻¹ hA),
+      ← lintegral_mul_left_eq_self (A.indicator fun g ↦ p (h * g)) h⁻¹]
     refine lintegral_congr fun g ↦ ?_
-    by_cases hg : h * g ∈ A <;> simp [hg]
+    by_cases hg : h⁻¹ * g ∈ A <;> simp [hg]
   · intro P
     have h1 := withDensity_min_univ_le (leftWalk ν) hp
     have h2 : (Kernel.withDensity (leftWalk ν) fun g g' ↦ min 1 (p g' / p g)).IsReversible
@@ -613,8 +761,11 @@ theorem group_method {ν : Measure G} [IsProbabilityMeasure ν] [ν.IsInvInvaria
 /-- **Removing an integral over the group** (`3:marginal`), pp. 107-108: to sample from the
 distribution `p(x) dx = ∫ q(x, H) {dH} dx`, sample `(x, H)` from `q(x, H) {dH} dx`, whose first
 co-ordinate has the distribution `p(x) dx`. The changes of `x` (any kernel `K` that leaves the
-distribution of `x` given `H` invariant) and of `H` alternate; the test ratio for changing `H` to
-`H'` is `q(x, H') / q(x, H)`. -/
+distribution of `x` given `H` invariant) and of `H` alternate. The test ratio for changing `H` to
+`H'` is `q(x, H') / q(x, H)`, which is not unity in general.
+
+Departure from the paper: as in `3:group`, the distribution `ν` of the factor of `H` is unchanged by
+inversion, as those of the matrices of the paper are (`3:symmetric-steps`). -/
 theorem marginal_method {X : Type*} [MeasurableSpace X] {ξ : Measure X} [SigmaFinite ξ]
     {ν : Measure G} [IsProbabilityMeasure ν] [ν.IsInvInvariant] {q : X × G → ℝ≥0∞}
     (hq : Measurable q) (hq' : ∀ z, q z ≠ ∞) {K : Kernel (X × G) X} [IsMarkovKernel K]
@@ -687,9 +838,10 @@ private theorem isInvInvariant_map {G B : Type*} [Group G] [MeasurableSpace G] [
   rw [Measure.inv, Measure.map_map measurable_inv hF]
   exact map_prod_congr (measurable_inv.comp hF) hF ((ae_pairLaw m).mono h)
 
-/-- **The steps are symmetric** (`3:symmetric-steps`), pp. 105-107: the distributions of `E_ij(θ)`,
-`E'_ij(θ)` and `U'_ij(θ, φ)` are unchanged by inversion, so the processes satisfy the reversibility
-condition. -/
+/-- **The steps are symmetric** (`3:symmetric-steps`): the distributions of `E_ij(θ)`, `E'_ij(θ)`
+and `U'_ij(θ, φ)` are unchanged by inversion, so the processes satisfy the reversibility condition.
+The paper (pp. 105-107) uses Metropolis's method, which requires this symmetry, without a remark on
+it. -/
 theorem isInvInvariant_laws :
     (rotationLaw m).IsInvInvariant ∧ (signedRotationLaw m).IsInvInvariant ∧
       (phasedRotationLaw m).IsInvInvariant := by
@@ -813,19 +965,11 @@ section Estimates
 
 variable {m : ℕ} {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω} [IsProbabilityMeasure Pr]
 
-/-- **The estimate of `J`** (`3:estimate`), pp. 105-106: let `H(0) = H₀` be an orthogonal matrix and
-`H(t+1) = E'(t) H(t)`, with independent matrices `E'(t)` of the form `E'_ij(θ)`. For a continuous
-`f`, `Ĵ = ∑_{t=1}^N f{H(t)} / N` tends to `J = ∫_{O(m)} f(H) {dH}` in mean square, for every `H₀`.
-The paper puts no condition on `f`. The estimate is printed as `J`, without the hat, on p. 106. -/
-theorem orthogonal_estimate (hm : 2 ≤ m) {μ : Measure (unitaryGroup (Fin m) ℝ)}
-    [IsProbabilityMeasure μ] [μ.IsMulLeftInvariant] {f : unitaryGroup (Fin m) ℝ → ℝ}
-    (hf : Continuous f) {E H : ℕ → Ω → unitaryGroup (Fin m) ℝ}
-    (hE : ∀ t, HasLaw (E t) (signedRotationLaw m) Pr) (hind : iIndepFun E Pr)
-    (H₀ : unitaryGroup (Fin m) ℝ) (h0 : ∀ ω, H 0 ω = H₀) (hH : ∀ t ω, H (t + 1) ω = E t ω * H t ω) :
-    Tendsto (fun N : ℕ ↦ ∫ ω, (timeMean (fun t ω ↦ f (H t ω)) N ω - ∫ g, f g ∂μ) ^ 2 ∂Pr) atTop
-      (𝓝 0) := by
-  have := (isProbabilityMeasure_laws hm).2.1
-  refine tendsto_meanSquare_leftWalk (fun g ↦ ?_) hf hE hind H₀ h0 hH
+/-- Every orthogonal matrix is a product of matrices in the support of the distribution of
+`E'_ij(θ)`. -/
+private theorem exists_eq_prod_support (hm : 2 ≤ m) (g : unitaryGroup (Fin m) ℝ) :
+    ∃ l : List (unitaryGroup (Fin m) ℝ), (∀ h ∈ l, h ∈ (signedRotationLaw m).support) ∧
+      g = l.prod := by
   obtain ⟨l, h1, h2⟩ := exists_eq_prod_signedRotation hm g.2
   refine ⟨l.map toUnitary, fun h hh ↦ ?_, Subtype.ext ?_⟩
   · obtain ⟨A, hA, rfl⟩ := List.mem_map.1 hh
@@ -834,6 +978,51 @@ theorem orthogonal_estimate (hm : 2 ≤ m) {μ : Measure (unitaryGroup (Fin m) �
   · refine h2.trans (toUnitary_prod fun A hA ↦ ?_).symm
     obtain ⟨i, j, r, ε, θ, hij, hr, hε, rfl⟩ := h1 A hA
     exact (signedRotation_mem hij hε θ).1
+
+/-- Every unitary matrix is a product of matrices in the support of the distribution of
+`U'_ij(θ, φ)`. -/
+private theorem exists_eq_prod_support_unitary (hm : 2 ≤ m) (g : unitaryGroup (Fin m) ℂ) :
+    ∃ l : List (unitaryGroup (Fin m) ℂ), (∀ h ∈ l, h ∈ (phasedRotationLaw m).support) ∧
+      g = l.prod := by
+  obtain ⟨l, h1, h2⟩ := exists_eq_prod_phasedRotation hm g.2
+  refine ⟨l.map toUnitary, fun h hh ↦ ?_, Subtype.ext ?_⟩
+  · obtain ⟨A, hA, rfl⟩ := List.mem_map.1 hh
+    obtain ⟨i, j, θ, φ, γ, hij, rfl⟩ := h1 A hA
+    exact phasedRotation_mem_support hij θ φ γ
+  · refine h2.trans (toUnitary_prod fun A hA ↦ ?_).symm
+    obtain ⟨i, j, θ, φ, γ, hij, rfl⟩ := h1 A hA
+    exact (phasedRotation_mem hij θ φ γ).2
+
+/-- **Irreducibility** (`3:irreducible`), p. 106: since every orthogonal matrix is a product of
+matrices of the form `E'_ij(θ)`, the Markov chain `H(t+1) = E'(t) H(t)` is irreducible: from every
+orthogonal matrix it reaches every nonempty open set of orthogonal matrices with positive
+probability. The invariant measure is then its only stationary distribution. -/
+theorem orthogonal_irreducible (hm : 2 ≤ m) :
+    (∀ (H₀ : unitaryGroup (Fin m) ℝ) (U : Set (unitaryGroup (Fin m) ℝ)), IsOpen U → U.Nonempty →
+      ∃ t, 0 < (leftWalk (signedRotationLaw m) ^ t) H₀ U) ∧
+      ∀ μ ρ : Measure (unitaryGroup (Fin m) ℝ), IsProbabilityMeasure μ → μ.IsMulLeftInvariant →
+        IsProbabilityMeasure ρ → (leftWalk (signedRotationLaw m)).Invariant ρ → ρ = μ := by
+  have := (isProbabilityMeasure_laws hm).2.1
+  exact ⟨fun H₀ U hU hne ↦ exists_pow_leftWalk_pos (exists_eq_prod_support hm) H₀ hU hne,
+    fun μ ρ _ _ _ hρ ↦ eq_of_invariant_leftWalk (exists_eq_prod_support hm) hρ⟩
+
+/-- **The estimate of `J`** (`3:estimate`), pp. 105-106: let `H(0) = H₀` be an orthogonal matrix and
+`H(t+1) = E'(t) H(t)`, with independent matrices `E'(t)` of the form `E'_ij(θ)`. For a continuous
+`f`, `Ĵ = ∑_{t=1}^N f{H(t)} / N` tends to `J = ∫_{O(m)} f(H) {dH}` in mean square, for every `H₀`.
+The estimate is printed as `J`, without the hat, on p. 106.
+
+Departure from the paper: `f` is continuous, and the paper puts no condition on `f`. The paper
+relies on the theorem of Section 2.1, which is for a finite set of states. The proof here is for
+random walks on compact groups, from the invariance of `{dH}` and the factorization. -/
+theorem orthogonal_estimate (hm : 2 ≤ m) {μ : Measure (unitaryGroup (Fin m) ℝ)}
+    [IsProbabilityMeasure μ] [μ.IsMulLeftInvariant] {f : unitaryGroup (Fin m) ℝ → ℝ}
+    (hf : Continuous f) {E H : ℕ → Ω → unitaryGroup (Fin m) ℝ}
+    (hE : ∀ t, HasLaw (E t) (signedRotationLaw m) Pr) (hind : iIndepFun E Pr)
+    (H₀ : unitaryGroup (Fin m) ℝ) (h0 : ∀ ω, H 0 ω = H₀) (hH : ∀ t ω, H (t + 1) ω = E t ω * H t ω) :
+    Tendsto (fun N : ℕ ↦ ∫ ω, (timeMean (fun t ω ↦ f (H t ω)) N ω - ∫ g, f g ∂μ) ^ 2 ∂Pr) atTop
+      (𝓝 0) := by
+  have := (isProbabilityMeasure_laws hm).2.1
+  exact tendsto_meanSquare_leftWalk (exists_eq_prod_support hm) hf hE hind H₀ h0 hH
 
 /-- The element of the group of the matrices of determinant `1` that is equal to the given
 orthogonal matrix, when that has determinant `1`. -/
@@ -894,10 +1083,14 @@ private theorem exists_eq_prod_special (g : specialSubgroup (Fin m)) :
     · obtain ⟨i, j, θ, hij, rfl⟩ := h1 A hA
       exact (rotation_mem hij θ).1
 
-/-- **The estimate with `|H| = 1`** (`3:estimate-special`), p. 105: with `|H₀| = 1` and the matrices
-`E_ij(θ)`, the process stays among the orthogonal matrices with determinant `1`, and `Ĵ` tends to
-the average of `f` with respect to the invariant measure of this group. The paper puts no condition
-on `f`. -/
+/-- **The estimate with `|H| = 1`** (`3:estimate-special`), pp. 105-106: with `|H₀| = 1` and the
+matrices `E_ij(θ)`, the process stays among the orthogonal matrices with determinant `1`, and `Ĵ`
+tends to the average of `f` with respect to the invariant measure of this group.
+
+Departure from the paper: the paper defines `J` as an average over the whole group `O(m)`, before it
+removes the restriction `|H| = 1`. Under the restriction the average is over the matrices with
+determinant `1`: for `f(H) = |H|`, `Ĵ = 1` and the average over `O(m)` is `0`. Also, `f` is
+continuous, and the paper puts no condition on `f`. -/
 theorem special_estimate (hm : 2 ≤ m) {μ : Measure (specialSubgroup (Fin m))}
     [IsProbabilityMeasure μ] [μ.IsMulLeftInvariant] {f : unitaryGroup (Fin m) ℝ → ℝ}
     (hf : Continuous f) {E H : ℕ → Ω → unitaryGroup (Fin m) ℝ}
@@ -931,9 +1124,23 @@ theorem special_estimate (hm : 2 ≤ m) {μ : Measure (specialSubgroup (Fin m))}
     refine h1.congr fun N ↦ integral_congr_ae (hae.mono fun ω hω ↦ ?_)
     simp only [timeMean, Function.comp_apply, hω]
 
+/-- **Irreducibility for unitary matrices** (`3:unitary-irreducible`), p. 107: the Markov chain of
+the matrices `U'_ij(θ, φ)` reaches every nonempty open set of unitary matrices from every unitary
+matrix with positive probability, and the invariant measure is its only stationary distribution. -/
+theorem unitary_irreducible (hm : 2 ≤ m) :
+    (∀ (H₀ : unitaryGroup (Fin m) ℂ) (U : Set (unitaryGroup (Fin m) ℂ)), IsOpen U → U.Nonempty →
+      ∃ t, 0 < (leftWalk (phasedRotationLaw m) ^ t) H₀ U) ∧
+      ∀ μ ρ : Measure (unitaryGroup (Fin m) ℂ), IsProbabilityMeasure μ → μ.IsMulLeftInvariant →
+        IsProbabilityMeasure ρ → (leftWalk (phasedRotationLaw m)).Invariant ρ → ρ = μ := by
+  have := (isProbabilityMeasure_laws hm).2.2
+  exact ⟨fun H₀ U hU hne ↦ exists_pow_leftWalk_pos (exists_eq_prod_support_unitary hm) H₀ hU hne,
+    fun μ ρ _ _ _ hρ ↦ eq_of_invariant_leftWalk (exists_eq_prod_support_unitary hm) hρ⟩
+
 /-- **Random unitary matrices** (`3:unitary-estimate`), p. 107: with the matrices `U'_ij(θ, φ)` in
 place of `E'_ij(θ)`, `Ĵ` tends to the average of `f` with respect to the invariant measure of the
-unitary group. The paper puts no condition on `f`. -/
+unitary group.
+
+Departure from the paper: `f` is continuous. The paper puts no condition on `f`. -/
 theorem unitary_estimate (hm : 2 ≤ m) {μ : Measure (unitaryGroup (Fin m) ℂ)}
     [IsProbabilityMeasure μ] [μ.IsMulLeftInvariant] {f : unitaryGroup (Fin m) ℂ → ℝ}
     (hf : Continuous f) {E H : ℕ → Ω → unitaryGroup (Fin m) ℂ}
@@ -942,15 +1149,7 @@ theorem unitary_estimate (hm : 2 ≤ m) {μ : Measure (unitaryGroup (Fin m) ℂ)
     Tendsto (fun N : ℕ ↦ ∫ ω, (timeMean (fun t ω ↦ f (H t ω)) N ω - ∫ g, f g ∂μ) ^ 2 ∂Pr) atTop
       (𝓝 0) := by
   have := (isProbabilityMeasure_laws hm).2.2
-  refine tendsto_meanSquare_leftWalk (fun g ↦ ?_) hf hE hind H₀ h0 hH
-  obtain ⟨l, h1, h2⟩ := exists_eq_prod_phasedRotation hm g.2
-  refine ⟨l.map toUnitary, fun h hh ↦ ?_, Subtype.ext ?_⟩
-  · obtain ⟨A, hA, rfl⟩ := List.mem_map.1 hh
-    obtain ⟨i, j, θ, φ, γ, hij, rfl⟩ := h1 A hA
-    exact phasedRotation_mem_support hij θ φ γ
-  · refine h2.trans (toUnitary_prod fun A hA ↦ ?_).symm
-    obtain ⟨i, j, θ, φ, γ, hij, rfl⟩ := h1 A hA
-    exact (phasedRotation_mem hij θ φ γ).2
+  exact tendsto_meanSquare_leftWalk (exists_eq_prod_support_unitary hm) hf hE hind H₀ h0 hH
 
 /-- **Random permutations** (`3:permutations`), p. 107: at each time `t`, interchange a randomly
 selected pair of elements in the latest permutation. The averages of any function `f` of the
@@ -1052,7 +1251,8 @@ private theorem map_mul_frame (hk : k ≤ m) {μ : Measure (unitaryGroup (Fin m)
 
 /-- **The invariant distribution of `k` orthogonal vectors** (`3:frames-law`): it is carried by the
 `m × k` matrices with orthonormal columns, and it is the only probability distribution on them that
-is unchanged by every orthogonal transformation. -/
+is unchanged by every orthogonal transformation. The paper leaves this characterization implicit: on
+p. 108 it gives this invariance as the reason why vectors have "the desired properties". -/
 theorem frameLaw_unique (hk : k ≤ m) {μ : Measure (unitaryGroup (Fin m) ℝ)} [IsProbabilityMeasure μ]
     [μ.IsMulLeftInvariant] :
     (∀ᵐ V ∂frameLaw hk μ, Vᵀ * V = 1) ∧
@@ -1093,8 +1293,9 @@ theorem frameLaw_unique (hk : k ≤ m) {μ : Measure (unitaryGroup (Fin m) ℝ)}
 /-- **`k` orthogonal vectors in `m` dimensions** (`3:frames`), p. 107: replace `H(t)` by an `m × k`
 matrix whose columns are the desired vectors. For a continuous `f`, the averages of `f{V(t)}`,
 `V(t+1) = E'(t) V(t)`, tend in mean square to the average of `f` with respect to the invariant
-distribution, for every initial matrix `V₀` with orthonormal columns. The paper puts no condition on
-`f`. -/
+distribution, for every initial matrix `V₀` with orthonormal columns.
+
+Departure from the paper: `f` is continuous. The paper puts no condition on `f`. -/
 theorem frame_estimate (hm : 2 ≤ m) (hk : k ≤ m) {μ : Measure (unitaryGroup (Fin m) ℝ)}
     [IsProbabilityMeasure μ] [μ.IsMulLeftInvariant] {f : Matrix (Fin m) (Fin k) ℝ → ℝ}
     (hf : Continuous f) {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω} [IsProbabilityMeasure Pr]

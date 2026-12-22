@@ -490,7 +490,10 @@ theorem phasedRotation_eq (i j : Fin m) (θ φ γ : ℝ) :
   rw [diagonal_mul]
   rfl
 
-/-- **The matrices `U_ij(θ, φ)` and `U'_ij(θ, φ)`** (`3:unitary-rotation`), p. 107, are unitary. -/
+/-- **The matrices `U_ij(θ, φ)` and `U'_ij(θ, φ)`** (`3:unitary-rotation`), p. 107, are unitary.
+
+Departure from the paper, a misprint: the paper obtains `U'_ij(θ, φ)` by multiplying the row `i` "of
+`U'_ij(θ, φ)`" by `e^{iγ}`, for `U_ij(θ, φ)`. -/
 theorem phasedRotation_mem {i j : Fin m} (hij : i ≠ j) (θ φ γ : ℝ) :
     unitaryRotation i j θ φ ∈ unitaryGroup (Fin m) ℂ ∧
       phasedRotation i j θ φ γ ∈ unitaryGroup (Fin m) ℂ := by
@@ -563,21 +566,43 @@ theorem exists_eq_prod_phasedRotation (hm : 2 ≤ m) {U : Matrix (Fin m) (Fin m)
 end Unitary
 
 /-- **Permutation matrices** (`3:permutation-matrix`), p. 107: for `θ = π/2`, `E_ij(θ)` interchanges
-the rows `i` and `j` of a matrix and changes the sign of one of them. The paper says that `θ = π/2`
-generates random permutation matrices: the matrices generated are permutation matrices up to the
-signs of their elements. -/
+the rows `i` and `j` of a matrix and changes the sign of one of them. So when the absolute values of
+the elements of `H` are those of the permutation matrix of `σ`, those of `E_ij(π/2) H` and
+`E'_ij(π/2) H` are those of the permutation matrix in which the rows `i` and `j` are interchanged.
+
+Departure from the paper: the paper says that `θ = π/2` generates random permutation matrices. The
+matrices generated are permutation matrices up to the signs of their elements. -/
 theorem rotation_pi_div_two {i j : Fin m} (hij : i ≠ j) (H : Matrix (Fin m) (Fin m) ℝ) :
     (∀ b, (rotation i j (Real.pi / 2) * H) i b = H j b) ∧
       (∀ b, (rotation i j (Real.pi / 2) * H) j b = -H i b) ∧
       (∀ a, a ≠ i → a ≠ j → ∀ b, (rotation i j (Real.pi / 2) * H) a b = H a b) ∧
-      ∀ a b, |rotation i j (Real.pi / 2) a b| = (Equiv.swap i j).permMatrix ℝ a b := by
-  refine ⟨fun b ↦ ?_, fun b ↦ ?_, fun a hi hj b ↦ rotation_mul_apply_of_ne hi hj _ H b,
-    fun a b ↦ ?_⟩
-  · simp [rotation_mul_apply_left hij]
-  · simp [rotation_mul_apply_right hij]
-  · rw [Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_apply, Pi.single_apply,
-      Equiv.swap_apply_def]
-    simp only [rotation, of_apply, Real.cos_pi_div_two, Real.sin_pi_div_two]
-    split_ifs <;> simp <;> grind
+      ∀ σ : Equiv.Perm (Fin m), (∀ a b, |H a b| = σ.permMatrix ℝ a b) → ∀ a b,
+        |(rotation i j (Real.pi / 2) * H) a b| = (σ * Equiv.swap i j).permMatrix ℝ a b ∧
+          ∀ r ε, |ε| = 1 → |(signedRotation i j r ε (Real.pi / 2) * H) a b| =
+            (σ * Equiv.swap i j).permMatrix ℝ a b := by
+  have h1 (b : Fin m) : (rotation i j (Real.pi / 2) * H) i b = H j b := by
+    simp [rotation_mul_apply_left hij]
+  have h2 (b : Fin m) : (rotation i j (Real.pi / 2) * H) j b = -H i b := by
+    simp [rotation_mul_apply_right hij]
+  have h3 (a : Fin m) (hi : a ≠ i) (hj : a ≠ j) (b : Fin m) :
+      (rotation i j (Real.pi / 2) * H) a b = H a b := rotation_mul_apply_of_ne hi hj _ H b
+  refine ⟨h1, h2, h3, fun σ hσ a b ↦ ?_⟩
+  have h4 : |(rotation i j (Real.pi / 2) * H) a b| =
+      (σ * Equiv.swap i j).permMatrix ℝ a b := by
+    have h5 : (σ * Equiv.swap i j).permMatrix ℝ a b =
+        σ.permMatrix ℝ (Equiv.swap i j a) b := by
+      simp [Equiv.Perm.permMatrix]
+    rw [h5, ← hσ]
+    rcases eq_or_ne a i with rfl | hi
+    · rw [h1, Equiv.swap_apply_left]
+    rcases eq_or_ne a j with rfl | hj
+    · rw [h2, abs_neg, Equiv.swap_apply_right]
+    · rw [h3 a hi hj, Equiv.swap_apply_of_ne_of_ne hi hj]
+  refine ⟨h4, fun r ε hε ↦ ?_⟩
+  have h6 : (signedRotation i j r ε (Real.pi / 2) * H) a b =
+      (if a = r then ε else 1) * (rotation i j (Real.pi / 2) * H) a b := by
+    simp [signedRotation, Matrix.mul_apply, Finset.mul_sum, mul_assoc]
+  rw [h6, abs_mul, h4]
+  split_ifs <;> simp [hε]
 
 end Hastings1970

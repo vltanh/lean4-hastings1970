@@ -366,7 +366,11 @@ private theorem lastMove_flow {p : (Fin (n + 1) → ℝ) → ℝ≥0∞} (hp' : 
 ≤ ⋯ ≤ x_d`, the move of each co-ordinate `k ≠ d`, with the test ratio `p(x') / p(x)`, and the move
 of the co-ordinate `d`, with the test ratio `{p(x') (x_d - x_{d-1})} / {p(x) (x'_d - x_{d-1})}`,
 satisfy the reversibility condition, so the distribution is stationary for each, and for the process
-that makes them in turn. The density `p` need not be normalized. -/
+that makes them in turn. The density `p` need not be normalized.
+
+Departure from the paper: the paper takes the test ratios from Metropolis's method with densities. A
+move of one co-ordinate has no density with respect to the volume, so the reversibility condition is
+proved for these moves directly, by integrating over the other co-ordinates. -/
 theorem example3 {p : (Fin (n + 1) → ℝ) → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ x, p x ≠ ∞)
     (hdom : ∀ x, x ∉ orderedDomain n → p x = 0) :
     (∀ k : Fin n, IsMarkovKernel (innerMove p k) ∧
@@ -395,7 +399,9 @@ theorem example3 {p : (Fin (n + 1) → ℝ) → ℝ≥0∞} (hp : Measurable p) 
     exact hlast.2.invariant
 
 /-- The density of Example 3 (ii) up to its normalizing constant, on `0 ≤ x_1 ≤ ⋯ ≤ x_d`: `∏ᵢ
-β_i^{β_i} x_i^{β_i - 1} exp(-β_i x_i) / Γ(β_i)`. The paper prints `x_i` for `x_1` in the domain. -/
+β_i^{β_i} x_i^{β_i - 1} exp(-β_i x_i) / Γ(β_i)`.
+
+Departure from the paper, a misprint: the paper has `x_i` for `x_1` in the domain. -/
 noncomputable def gammaOrderDensity (β x : Fin (n + 1) → ℝ) : ℝ≥0∞ :=
   Set.indicator (orderedDomain n) (fun x ↦ ENNReal.ofReal
     (∏ i, β i ^ β i * x i ^ (β i - 1) * Real.exp (-(β i * x i)) / Real.Gamma (β i))) x

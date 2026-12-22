@@ -32,6 +32,8 @@ with respect to the invariant probability measure, in mean square, for every sta
 ## Main results
 
 * `ProbabilityTheory.leftWalk_invariant`, `ProbabilityTheory.leftWalk_isReversible`.
+* `ProbabilityTheory.exists_pow_leftWalk_pos`: the walk reaches every nonempty open set with
+  positive probability.
 * `ProbabilityTheory.eq_of_invariant_leftWalk`: uniqueness of the invariant probability measure.
 * `ProbabilityTheory.tendsto_meanSquare_leftWalk`: convergence of the time averages in mean square.
 -/
@@ -400,6 +402,43 @@ theorem eq_of_invariant_leftWalk
     tendsto_const_nhds.congr' ((eventually_ne_atTop 0).mono fun N hN ↦
       (integral_walkAverage hρ f.toContinuousMap hN).symm)
   simpa using tendsto_nhds_unique h2 h1
+
+omit [CompactSpace G] [T2Space G] in
+/-- The walk from `g` is in every neighborhood of `h₁ ⋯ h_n g` after `n` steps with positive
+probability, when the `h_i` are in the support of the step distribution. -/
+private theorem pow_leftWalk_pos {l : List G} (hl : ∀ h ∈ l, h ∈ ν.support) (g : G) {U : Set G}
+    (hU : IsOpen U) (h : l.prod * g ∈ U) : 0 < (leftWalk ν ^ l.length) g U := by
+  induction l generalizing U with
+  | nil =>
+    have h1 : g ∈ U := by simpa using h
+    rw [List.length_nil, pow_zero, show (1 : Kernel G G) = Kernel.id from rfl, Kernel.id_apply,
+      Measure.dirac_apply_of_mem h1]
+    exact one_pos
+  | cons a l ih =>
+    rw [List.prod_cons, mul_assoc] at h
+    obtain ⟨V, hV, W, hW, hVW⟩ := mem_nhds_prod_iff.1
+      ((hU.preimage continuous_mul).mem_nhds (show (a, l.prod * g) ∈ _ from h))
+    obtain ⟨W', hW', hWo, hgW⟩ := mem_nhds_iff.1 hW
+    have h1 := ih (fun h hh ↦ hl h (List.mem_cons_of_mem _ hh)) hWo hgW
+    have h2 : 0 < ν V := (Measure.mem_support_iff_forall a).1 (hl a List.mem_cons_self) V hV
+    rw [List.length_cons, Kernel.pow_succ_apply_eq_lintegral _ _ _ hU.measurableSet]
+    calc 0 < ν V * (leftWalk ν ^ l.length) g W' := ENNReal.mul_pos h2.ne' h1.ne'
+      _ = ∫⁻ _ in W', ν V ∂((leftWalk ν ^ l.length) g) := (setLIntegral_const _ _).symm
+      _ ≤ ∫⁻ b in W', leftWalk ν b U ∂((leftWalk ν ^ l.length) g) := by
+        refine setLIntegral_mono (Kernel.measurable_coe _ hU.measurableSet) fun b hb ↦ ?_
+        rw [leftWalk_apply' _ _ hU.measurableSet]
+        exact measure_mono fun x hx ↦ hVW (Set.mk_mem_prod hx (hW' hb))
+      _ ≤ _ := setLIntegral_le_lintegral _ _
+
+omit [CompactSpace G] [T2Space G] in
+/-- When every element of the group is a product of elements of the support of `ν`, the walk reaches
+every nonempty open set, from every starting point, with positive probability. -/
+theorem exists_pow_leftWalk_pos
+    (hgen : ∀ g : G, ∃ l : List G, (∀ h ∈ l, h ∈ ν.support) ∧ g = l.prod) (g : G) {U : Set G}
+    (hU : IsOpen U) (hne : U.Nonempty) : ∃ n, 0 < (leftWalk ν ^ n) g U := by
+  obtain ⟨u, hu⟩ := hne
+  obtain ⟨l, hl, h⟩ := hgen (u * g⁻¹)
+  exact ⟨l.length, pow_leftWalk_pos hl g hU (by rwa [← h, inv_mul_cancel_right])⟩
 
 /-! ### Convergence in mean square -/
 

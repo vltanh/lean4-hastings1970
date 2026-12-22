@@ -11,9 +11,15 @@
 # proved: 1 when the paper gives an argument or a computation for the claim, 0 when it states it
 # without one or cites it.
 #
+# environment: `equation` for a numbered equation, `claim` for a claim in the running text, `cited` for
+# a result that the paper takes from a source, and `added` for a statement that is not in the paper:
+# what remains of a claim that is not true, a counterexample, or a fact that the paper leaves implicit.
+#
 # Results that the paper takes from its sources: Chung 1960, p. 99 (`2.1:clt`, `2.1:meansquare`);
 # Bartlett 1966, p. 284 (`2.1:variance`, `2.1:spectral`); Hannan 1957 (`eq:1`); Handscomb 1962
-# (`2.2:handscomb`); Hansen, Hurwitz and Madow 1953, p. 164 (`2.5:ratio-formula`)
+# (`2.2:handscomb`); Hansen, Hurwitz and Madow 1953, p. 164 (`2.5:ratio-formula`); von Neumann, named
+# without a reference (`3:vonneumann`). For the method of `eq:2` it refers to Blackman and Tukey 1958,
+# p. 136, and Blackman 1965.
 # Section 1 (pp. 97-98)
 1:factorize	claim	0
 1:direct	claim	0
@@ -30,14 +36,14 @@
 2.1:estimate	claim	1	2.1:clt,2.1:meansquare
 2.1:stationary	claim	0
 2.1:asymptotically-stationary	claim	0
-2.1:asymptotically-stationary-mean	claim	0
-2.1:periodic	claim	0
+2.1:asymptotically-stationary-mean	added	0
+2.1:periodic	added	0
 2.1:initial	claim	0
 2.1:variance	cited	0
 2.1:spectral	cited	0
 2.1:chain-spectral	claim	0
 eq:1	cited	0
-2.1:bias	claim	0
+2.1:bias	added	0
 eq:2	equation	0
 2.1:chisquared	claim	0
 eq:3	equation	0
@@ -59,9 +65,10 @@ eq:6	equation	0
 2.2:gamma-one	claim	0
 2.2:gamma-infinity	claim	0
 2.2:testratio	claim	0
+2.2:rejection-rate	added	0
 2.2:rejection	claim	0
 2.2:cells	claim	1
-2.2:densities	claim	0
+2.2:densities	claim	1	2.2:cells,2.2:testratio
 2.2:metropolis-densities	claim	1	2.2:densities
 2.2:handscomb	cited	0
 2.2:handscomb-irreversible	cited	0
@@ -69,7 +76,7 @@ eq:6	equation	0
 # Section 2.3 (p. 101)
 2.3:poisson-proposal	claim	0
 2.3:poisson-ratios	claim	0
-2.3:poisson	claim	1	2.3:poisson-proposal,2.3:poisson-ratios,2.2:metropolis-densities
+2.3:poisson	claim	1	2.3:poisson-proposal,2.3:poisson-ratios
 2.3:normal-proposal	claim	0
 2.3:normal-ratio	claim	0
 2.3:normal	claim	1	2.3:normal-proposal,2.3:normal-ratio,2.2:metropolis-densities
@@ -81,7 +88,7 @@ eq:6	equation	0
 2.4:observed	claim	0
 2.4:alltimes	claim	0
 2.4:product-densities	claim	0
-2.4:order	claim	1	2.4:order-ratios,2.4:product-densities
+2.4:order	claim	1	2.4:order-ratios,2.4:product-densities,2.2:metropolis-densities
 2.4:order-ratios	claim	0
 2.4:gamma-order	claim	0
 # Section 2.5 (p. 103)
@@ -92,45 +99,50 @@ eq:7	equation	1	2.1:meansquare,2.5:proportional
 2.5:ratio-formula	cited	0
 2.5:ratiovariance	claim	1	2.5:ratio-formula
 2.5:ratiovariance-estimate	claim	1	2.5:ratiovariance,eq:2,eq:3
-2.5:independent	claim	1	2.2:method,2.2:metropolis
-# Section 2.6 (pp. 103-105)
+2.5:independent	claim	1	2.2:method
+# Section 2.6 (pp. 104-105)
 2.6:factors	claim	1	1:factorize
 2.6:realization	claim	1	1:factorize
+2.6:realization-errors	claim	1	2.6:factors
 2.6:realization-chain	claim	1	2.6:realization
 2.6:missed	claim	0
 # Section 3 (pp. 105-108)
 3:rotation	claim	0
-3:signed-rotation	claim	1	3:rotation
 3:invariant	claim	1
-3:symmetric-steps	claim	0
-3:annihilation	claim	1
+3:symmetric-steps	added	0
+3:factorization-special	added	0
+3:estimate-special	claim	1	2.1:estimate,3:invariant,3:rotation
+3:signed-rotation	claim	0
+3:annihilation	claim	0
 3:orthogonal-corner	claim	0
 3:factorization	claim	1	3:annihilation,3:orthogonal-corner,3:rotation
-3:factorization-special	claim	1	3:annihilation,3:rotation
-3:estimate	claim	1	3:invariant,3:factorization,3:signed-rotation
-3:estimate-special	claim	1	3:invariant,3:factorization-special,3:rotation
+3:irreducible	claim	1	3:factorization
+3:estimate	claim	1	2.1:estimate,3:invariant,3:irreducible,3:signed-rotation
 3:norm	claim	0
 3:step-error	claim	1	3:norm
 3:difference-equation	claim	0
 3:error-bound	claim	1	3:step-error,3:difference-equation
-3:error-bound-exact	claim	1	3:error-bound
-3:error-bound-false	claim	0
+3:error-bound-exact	added	0
+3:error-bound-false	added	0
 3:vonneumann	cited	0
 3:trace	claim	0
+3:trace-mean	added	0
 3:fourier	claim	0
 3:fourier-odd	claim	0
 3:permutation-matrix	claim	0
 3:permutations	claim	0
-3:frames-law	claim	0
-3:frames	claim	1	3:estimate
+3:frames-law	added	0
+3:frames	claim	0
 3:unitary-rotation	claim	0
 3:unitary-factorization	claim	1	3:unitary-rotation
-3:unitary-estimate	claim	1	3:invariant,3:unitary-factorization,3:unitary-rotation
+3:unitary-irreducible	claim	1	3:unitary-factorization
+3:unitary-estimate	claim	1	2.1:estimate,3:invariant,3:unitary-irreducible,3:unitary-rotation
+3:unitary-error-bound	claim	1	3:error-bound,3:unitary-rotation
 3:group	claim	0
-3:marginal	claim	1	2.4:product-densities
+3:marginal	claim	1	2.4:product-densities,3:group
 3:average	claim	0
-3:gramschmidt-equivariant	claim	0
-3:gramschmidt	claim	1	3:gramschmidt-equivariant,3:frames-law
-3:operations-rotation	claim	0
+3:gramschmidt-equivariant	added	0
+3:gramschmidt	claim	1
 3:operations	claim	0
-3:comparison	claim	1
+3:operations-rotation	claim	0
+3:comparison	claim	1	3:operations,3:operations-rotation

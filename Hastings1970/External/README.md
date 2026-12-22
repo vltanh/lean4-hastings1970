@@ -19,7 +19,9 @@ large enough samples are used", without a bound of the error. The statement here
 moments that the approximation needs as hypotheses. The other works in the table could not be read:
 their results are stated as Hastings states them, with the hypotheses that his sentences give or that
 the statements need, and each is proved by the argument in the table, which is not claimed to be the
-source's.
+source's. For Hannan's estimate Hastings says only that it may be used "if the `ρ_j` are negligible for
+`j ≥ j₀`"; the statement here makes this precise: the estimate is unbiased when these correlations
+vanish, and `integral_varianceEstimate_eq` gives its bias in general.
 
 ## References
 

@@ -1,6 +1,6 @@
 module
 
-public import Hastings1970.Defs
+public import Hastings1970.DependentSamples.Formulation
 public import MarkovChains
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
@@ -39,7 +39,7 @@ private theorem transitionMatrix_self {Q : Matrix S S ℝ} {α : S → S → ℝ
     transitionMatrix Q α i i = 1 - ∑ k ∈ univ.erase i, Q i k * α i k := by
   simp [transitionMatrix]
 
-private theorem transitionMatrix_of_ne {Q : Matrix S S ℝ} {α : S → S → ℝ} {i j : S} (h : i ≠ j) :
+theorem transitionMatrix_of_ne {Q : Matrix S S ℝ} {α : S → S → ℝ} {i j : S} (h : i ≠ j) :
     transitionMatrix Q α i j = Q i j * α i j := by
   simp [transitionMatrix, h]
 
@@ -246,7 +246,8 @@ theorem barker_choice (hπ : ∀ i, 0 < π i) (hQ : Q ∈ Matrix.rowStochastic �
 
 omit [Fintype S] [DecidableEq S] in
 /-- **Symmetric `Q`, Metropolis's method** (`2.2:metropolis-symmetric`), p. 100: when `q_ij = q_ji`,
-`α_ij^(M)` is `1` if `π_j / π_i ≥ 1` and `π_j / π_i` if `π_j / π_i < 1`. -/
+for a proposed move (`q_ij > 0`) `α_ij^(M)` is `1` if `π_j / π_i ≥ 1` and `π_j / π_i` if
+`π_j / π_i < 1`. -/
 theorem metropolis_symmetric (hπ : ∀ i, 0 < π i) {i j : S} (hq : Q i j = Q j i)
     (hij : 0 < Q i j) :
     acceptance π Q (metropolisS π Q) i j = if 1 ≤ π j / π i then 1 else π j / π i := by
@@ -262,8 +263,8 @@ theorem metropolis_symmetric (hπ : ∀ i, 0 < π i) {i j : S} (hq : Q i j = Q j
     ring
 
 omit [Fintype S] [DecidableEq S] in
-/-- **Symmetric `Q`, Barker's method** (`2.2:barker-symmetric`), p. 100: when `q_ij = q_ji`,
-`α_ij^(B) = π_j / (π_i + π_j)`. -/
+/-- **Symmetric `Q`, Barker's method** (`2.2:barker-symmetric`), p. 100: when `q_ij = q_ji`, for a
+proposed move (`q_ij > 0`) `α_ij^(B) = π_j / (π_i + π_j)`. -/
 theorem barker_symmetric (hπ : ∀ i, 0 < π i) {i j : S} (hq : Q i j = Q j i) (hij : 0 < Q i j) :
     acceptance π Q barkerS i j = π j / (π i + π j) := by
   have hi := hπ i
@@ -273,8 +274,9 @@ theorem barker_symmetric (hπ : ∀ i, 0 < π i) {i j : S} (hq : Q i j = Q j i) 
   ring
 
 omit [Fintype S] [DecidableEq S] in
-/-- **Equally probable states** (`2.2:equal`), p. 100: when `q_ij = q_ji` and `π_j = π_i`, the move
-is made with probability `1` with Metropolis's method and with probability `1/2` with Barker's. -/
+/-- **Equally probable states** (`2.2:equal`), p. 100: when `q_ij = q_ji` and `π_j = π_i`, a
+proposed move (`q_ij > 0`) is made with probability `1` with Metropolis's method and with
+probability `1/2` with Barker's. -/
 theorem acceptance_equal (hπ : ∀ i, 0 < π i) {i j : S} (hq : Q i j = Q j i) (hij : 0 < Q i j)
     (hπij : π j = π i) :
     acceptance π Q (metropolisS π Q) i j = 1 ∧ acceptance π Q barkerS i j = 1 / 2 := by
@@ -394,6 +396,75 @@ end Choices
 for which `X(t+1) = X(t)`. -/
 noncomputable def rejectionRate {N : ℕ} (x : Fin (N + 1) → S) : ℝ :=
   (#{t : Fin N | x t.succ = x t.castSucc} : ℝ) / N
+
+/-- **The rejection rate** (`2.2:rejection-rate`), p. 100: the expected proportion of the times `t`
+for which `X(t+1) = X(t)` tends to `∑_i π_i p_ii`, for every initial distribution. The paper defines
+the rejection rate, and says only that high rates are to be avoided. -/
+theorem tendsto_integral_rejectionRate [MeasurableSpace S] [DiscreteMeasurableSpace S]
+    {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducible) {π : S → ℝ}
+    (hπ : MarkovChain.IsStationary P π) {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω}
+    [IsProbabilityMeasure Pr] {μ : S → ℝ} {X : ℕ → Ω → S} (hX : IsMarkovChain Pr μ P X) :
+    Tendsto (fun N : ℕ ↦ ∫ ω, rejectionRate (fun t : Fin (N + 1) ↦ X t ω) ∂Pr) atTop
+      (𝓝 (∑ i, π i * P i i)) := by
+  -- the probability of a rejection at the time `t`
+  let a : ℕ → ℝ := fun t ↦ Pr.real {ω | X (t + 1) ω = X t ω}
+  have hm (t : ℕ) : MeasurableSet {ω | X (t + 1) ω = X t ω} :=
+    measurableSet_eq_fun (hX.1 (t + 1)) (hX.1 t)
+  have hpath (t : ℕ) (i : S) : Pr.real {ω | ∀ u : Fin (1 + 1), X (t + u) ω = (fun _ ↦ i) u} =
+      Pr.real {ω | X (t + 1) ω = i ∧ X t ω = i} := by
+    congr 1
+    ext ω
+    simp [Fin.forall_fin_two, and_comm]
+  have ha (t : ℕ) : a t = ∑ i, Pr.real {ω | X (t + 1) ω = i ∧ X t ω = i} := by
+    have h := sum_measureReal_preimage_singleton (μ := Pr.restrict {ω | X (t + 1) ω = X t ω}) univ
+      (f := X t) fun i _ ↦ hX.1 t (measurableSet_singleton i)
+    simp only [coe_univ, Set.preimage_univ, measureReal_restrict_apply_univ] at h
+    rw [show a t = Pr.real {ω | X (t + 1) ω = X t ω} from rfl, ← h]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [measureReal_restrict_apply (hX.1 t (measurableSet_singleton i))]
+    congr 1
+    ext ω
+    simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨h1, h2⟩
+      exact ⟨h2.trans h1, h1⟩
+    · rintro ⟨h1, h2⟩
+      exact ⟨h2, h1.trans h2.symm⟩
+  have hlim : Tendsto (fun N : ℕ ↦ (∑ t ∈ Icc 1 N, a t) / N) atTop (𝓝 (∑ i, π i * P i i)) := by
+    have h := tendsto_finsetSum univ fun i (_ : i ∈ univ) ↦
+      asymptotically_stationary_mean hP hirr hπ hX (k := 1) fun _ ↦ i
+    simp only [hpath, Fin.prod_univ_one] at h
+    refine h.congr fun N ↦ ?_
+    rw [← sum_div, sum_comm]
+    simp only [ha]
+  -- the times are `0, …, N - 1`, not `1, …, N`
+  have hrest : Tendsto (fun N : ℕ ↦ (a 0 - a N) / N) atTop (𝓝 0) := by
+    refine squeeze_zero_norm (fun N ↦ ?_) (tendsto_const_div_atTop_nhds_zero_nat 1)
+    rw [norm_div, Real.norm_natCast, Real.norm_eq_abs]
+    gcongr
+    have h1 (t : ℕ) : 0 ≤ a t ∧ a t ≤ 1 := ⟨measureReal_nonneg, measureReal_le_one⟩
+    exact abs_sub_le_iff.2 ⟨by linarith [h1 0, h1 N], by linarith [h1 0, h1 N]⟩
+  have hsum := hlim.add hrest
+  rw [add_zero] at hsum
+  refine hsum.congr fun N ↦ ?_
+  have h1 : ∑ t ∈ Icc 1 N, a t + (a 0 - a N) = ∑ t ∈ range N, a t := by
+    induction N with
+    | zero => simp
+    | succ N ih =>
+      rw [sum_Icc_succ_top (by omega), sum_range_succ, ← ih]
+      ring
+  rw [← add_div, h1, sum_range]
+  have h2 (ω : Ω) : rejectionRate (fun t : Fin (N + 1) ↦ X t ω) =
+      (∑ t : Fin N, {ω | X (t + 1) ω = X t ω}.indicator (fun _ ↦ (1 : ℝ)) ω) / N := by
+    simp [rejectionRate, Set.indicator_apply]
+  simp only [h2]
+  rw [integral_div, integral_finsetSum
+    (f := fun (t : Fin N) ↦ {ω | X (t + 1) ω = X t ω}.indicator fun _ ↦ (1 : ℝ)) _
+    fun t _ ↦ (integrable_const (1 : ℝ)).indicator (hm t)]
+  congr 1
+  refine sum_congr rfl fun t _ ↦ ?_
+  rw [integral_indicator (hm t)]
+  simp [a]
 
 /-- **Rejection near a mode** (`2.2:rejection`), p. 100: with Metropolis's method and a symmetric
 `Q`, if `π_j / π_i ≤ ε` for every state `j ≠ i` that `Q` proposes from `i`, then `X(t+1) = i` has

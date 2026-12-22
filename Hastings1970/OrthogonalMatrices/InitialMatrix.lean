@@ -15,6 +15,7 @@ The average of `h₁₁² + ⋯ + h_mm²` over the orthogonal group, and the cho
 namespace Hastings1970
 
 open Matrix MeasureTheory
+open scoped ProbabilityTheory
 
 variable {m : ℕ}
 
@@ -50,6 +51,57 @@ theorem example4 (hm : 1 ≤ m) {μ : Measure (unitaryGroup (Fin m) ℝ)} [IsPro
   rw [integral_finsetSum _ fun i _ ↦ hint i i]
   simp only [hcol, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   exact mul_one_div_cancel (by positivity)
+
+private theorem integral_affine {X : Type*} [MeasurableSpace X] {ρ : Measure X}
+    [IsProbabilityMeasure ρ] {g : X → ℝ} (hg : Integrable g ρ) (c : ℝ) :
+    ∫ x, (1 + c * (g x - 1)) ∂ρ = 1 + c * (∫ x, g x ∂ρ - 1) := by
+  have h (x : X) : 1 + c * (g x - 1) = (1 - c) + c * g x := by ring
+  simp only [h]
+  rw [integral_add (integrable_const _) (hg.const_mul c), integral_const_mul, integral_const,
+    probReal_univ, one_smul]
+  ring
+
+/-- **The influence of `H(0)` in Example 4** (`3:trace-mean`), p. 107: for `f(H) = h₁₁² + ⋯ + h_mm²`
+and the matrices `E'_ij(θ)`, `E f{H(t)} = 1 + (1 - 1/(m-1))^t (f{H(0)} - 1)`. The mean tends to
+`J = 1`, slowly when `m` is large, and `f{H(0)} - 1` is `m - 1` for `H(0) = I`.
+
+The paper gives no formula. It says that its estimate is poor "because of the very poor choice for
+`H(0)`": with `m = 50`, `N = 1000` and `H(0) = I` the mean of the estimate is about `3.35`. -/
+theorem example4_mean (hm : 2 ≤ m) (H₀ : unitaryGroup (Fin m) ℝ) (t : ℕ) :
+    ∫ H, ∑ a, H.1 a a ^ 2 ∂(ProbabilityTheory.leftWalk (signedRotationLaw m) ^ t) H₀ =
+      1 + (1 - 1 / (m - 1)) ^ t * (∑ a, H₀.1 a a ^ 2 - 1) := by
+  have := (isProbabilityMeasure_laws hm).2.1
+  have hcont : Continuous fun H : unitaryGroup (Fin m) ℝ ↦ ∑ a, H.1 a a ^ 2 :=
+    continuous_finsetSum _ fun a _ ↦ (continuous_subtypeVal.matrix_elem a a).pow 2
+  have hbound (H : unitaryGroup (Fin m) ℝ) : ‖∑ a, H.1 a a ^ 2‖ ≤ m := by
+    refine (norm_sum_le _ _).trans ((Finset.sum_le_card_nsmul _ _ 1 fun a _ ↦ ?_).trans (by simp))
+    rw [norm_pow]
+    exact pow_le_one₀ (norm_nonneg _) (entry_norm_bound_of_unitary H.2 a a)
+  have hint (ρ : Measure (unitaryGroup (Fin m) ℝ)) [IsFiniteMeasure ρ] :
+      Integrable (fun H : unitaryGroup (Fin m) ℝ ↦ ∑ a, H.1 a a ^ 2) ρ :=
+    Integrable.of_bound hcont.aestronglyMeasurable m (ae_of_all _ hbound)
+  have hmarkov (t : ℕ) : ProbabilityTheory.IsMarkovKernel
+      (ProbabilityTheory.leftWalk (signedRotationLaw m) ^ t) := by
+    induction t with
+    | zero => exact inferInstanceAs (ProbabilityTheory.IsMarkovKernel ProbabilityTheory.Kernel.id)
+    | succ t ih =>
+      rw [pow_succ']
+      exact inferInstanceAs (ProbabilityTheory.IsMarkovKernel (_ ∘ₖ _))
+  induction t with
+  | zero =>
+    rw [pow_zero, show (1 : ProbabilityTheory.Kernel (unitaryGroup (Fin m) ℝ) _) =
+      ProbabilityTheory.Kernel.id from rfl, ProbabilityTheory.Kernel.id_apply,
+      integral_dirac' _ _ hcont.stronglyMeasurable]
+    ring
+  | succ t ih =>
+    have := hmarkov t
+    rw [pow_succ', show ∀ κ η : ProbabilityTheory.Kernel (unitaryGroup (Fin m) ℝ)
+      (unitaryGroup (Fin m) ℝ), κ * η = κ ∘ₖ η from fun _ _ ↦ rfl,
+      ProbabilityTheory.Kernel.integral_comp (hint _)]
+    simp only [ProbabilityTheory.integral_leftWalk hcont.stronglyMeasurable,
+      integral_trace_signedRotationLaw hm]
+    rw [integral_affine (hint _), ih]
+    ring
 
 /-- **Orthogonality of the roots of unity**: for an integer `n` that `m` does not divide, the sum of
 `exp(2πi n j / m)` over `j < m` is zero. -/
@@ -176,8 +228,7 @@ private theorem sqrt_two_div_mul_self (hm : m ≠ 0) : √(2 / m) * √(2 / m) *
 
 /-- The initial matrix `H(0)` for `m` even: its rows are `1/√m`, `(1/√m) cos{(j-1)π}`,
 `√(2/m) cos{(j-1)(r-2)2π/m}` for `r = 3, …, m/2 + 1` and `√(2/m) sin{(j-1)(s-m/2-1)2π/m}` for
-`s = m/2 + 2, …, m`. The paper prints `√(2/π)` for the factor `√(2/m)` of the last
-rows, the sines; with `√(2/π)` the matrix is not orthogonal for even `m ≥ 4`. -/
+`s = m/2 + 2, …, m`. The factor `√(2/m)` of the sines is printed `√(2/π)` (`initialEven_mem`). -/
 noncomputable def initialEven (m : ℕ) : Matrix (Fin m) (Fin m) ℝ :=
   Matrix.of fun a j ↦
     if (a : ℕ) = 0 then 1 / √m
@@ -193,7 +244,11 @@ noncomputable def initialOdd (m : ℕ) : Matrix (Fin m) (Fin m) ℝ :=
     else if (a : ℕ) ≤ m / 2 then √(2 / m) * Real.cos (j * (a : ℕ) * (2 * Real.pi / m))
     else √(2 / m) * Real.sin (j * ((a : ℕ) - m / 2 : ℕ) * (2 * Real.pi / m))
 
-/-- **The initial matrix** (`3:fourier`), p. 107: for `m` even the matrix `H(0)` is orthogonal. -/
+/-- **The initial matrix** (`3:fourier`), p. 107: for `m` even the matrix `H(0)` is orthogonal.
+
+Departure from the paper, a misprint: the paper prints `√(2/π)` for the factor `√(2/m)` of the last
+rows, the sines. With `√(2/π)` these rows, which exist for `m ≥ 4`, have the squared length `m/π`
+instead of `1`. -/
 theorem initialEven_mem (hm : Even m) : initialEven m ∈ unitaryGroup (Fin m) ℝ := by
   rcases Nat.eq_zero_or_pos m with rfl | hpos
   · rw [mem_orthogonal_iff]

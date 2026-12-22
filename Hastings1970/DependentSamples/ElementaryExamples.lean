@@ -6,8 +6,9 @@ public import Mathlib.Probability.Distributions.Poisson.Basic
 /-! # Section 2.3: elementary examples
 
 Example 1 samples from the Poisson distribution, on the infinite set of states `0, 1, …`, and
-Example 2 from the standard normal distribution, both with Metropolis's method and a symmetric `Q`.
--/
+Example 2 from the standard normal distribution, both with a symmetric `Q`. The paper uses
+Metropolis's method in Example 2; in Example 1 it gives `Q` only, and Metropolis's choice of `s_ij`
+is made here. -/
 
 @[expose] public section
 
@@ -260,7 +261,10 @@ private theorem eq_poissonMeasure_of_invariant {l : ℝ≥0} (hl : 0 < l) {ν : 
 
 /-- **Example 1** (`2.3:poisson`), p. 101: the chain moves from `i` to `i + 1` with probability
 `(1/2) min(1, λ / (i + 1))` and from `i ≥ 1` to `i - 1` with probability `(1/2) min(1, i / λ)`; it
-is irreducible, and the Poisson distribution is its unique stationary distribution. -/
+is irreducible, and the Poisson distribution is its unique stationary distribution.
+
+Departure from the paper: the paper gives `Q` and the ratios `π_{i+1} / π_i` and `π_{i-1} / π_i`,
+and does not say which `s_ij` is used. Metropolis's choice is made here. -/
 theorem example1 {l : ℝ≥0} (hl : 0 < l) :
     IsMarkovKernel (poissonChain l) ∧
       (∀ i : ℕ, poissonChain l i {i + 1} = 1 / 2 * min 1 ((l : ℝ≥0∞) / (i + 1))) ∧
@@ -362,8 +366,10 @@ theorem example2 {ε Δ : ℝ} (hε : ε = 1 ∨ ε = -1) (hΔ : 0 < Δ) :
 
 /-- **Example 2, independent observations** (`2.3:independent`), p. 101: the standard deviation of
 the mean of `1000` independent observations of the standard normal distribution is `1 / √1000`,
-between `0.0316` and `0.0317`. The paper prints the first decimals, `0.031`; rounded, it is `0.032`.
--/
+between `0.0316` and `0.0317`.
+
+Departure from the paper, in the last decimal: the paper prints `0.031`, which is `0.032` when
+rounded. -/
 theorem independent_observations {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω}
     [IsProbabilityMeasure Pr] {Z : ℕ → Ω → ℝ} (hZ : ∀ t, HasLaw (Z t) (gaussianReal 0 1) Pr)
     (hind : iIndepFun Z Pr) :

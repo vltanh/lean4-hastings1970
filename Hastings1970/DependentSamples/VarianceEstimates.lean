@@ -322,27 +322,22 @@ theorem chain_spectral (hP : P ∈ Matrix.rowStochastic ℝ S) (hprim : P.IsPrim
 
 /-- **Equations (2) and (3) for the chain** (`2.1:chain-blocks`), p. 99: for functions `f` and `h`
 of the states of an irreducible chain with any initial distribution, `s_ȲZ̄` estimates `cov(Ȳ, Z̄)`:
-with `L` blocks of `K → ∞` observations, `N E(s_ȲZ̄)` and `N cov(Ȳ, Z̄)`, `N = LK`, have the same
-limit. -/
+`N cov(Ȳ, Z̄)` has a limit, and `N E(s_ȲZ̄)`, with `L` blocks of `K → ∞` observations and `N = LK`,
+has the same limit. -/
 theorem chain_blockCovariance (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducible)
     (hπ : MarkovChain.IsStationary P π) (f h : S → ℝ) :
     ∃ c : ℝ, ∀ (Ω : Type u) [MeasurableSpace Ω] (Pr : Measure Ω) [IsProbabilityMeasure Pr]
-      (μ : S → ℝ) (X : ℕ → Ω → S), IsMarkovChain Pr μ P X → ∀ L : ℕ, 2 ≤ L →
-        Tendsto (fun K : ℕ ↦ (L * K : ℝ) *
-          cov[timeMean (fun t ω ↦ f (X t ω)) (L * K), timeMean (fun t ω ↦ h (X t ω)) (L * K); Pr])
+      (μ : S → ℝ) (X : ℕ → Ω → S), IsMarkovChain Pr μ P X →
+        Tendsto (fun N : ℕ ↦ (N : ℝ) *
+          cov[timeMean (fun t ω ↦ f (X t ω)) N, timeMean (fun t ω ↦ h (X t ω)) N; Pr])
           atTop (𝓝 c) ∧
-        Tendsto (fun K : ℕ ↦ (L * K : ℝ) *
+        ∀ L : ℕ, 2 ≤ L → Tendsto (fun K : ℕ ↦ (L * K : ℝ) *
           ∫ ω, blockCovariance (fun t ω ↦ f (X t ω)) (fun t ω ↦ h (X t ω)) K L ω ∂Pr)
           atTop (𝓝 c) := by
   obtain ⟨c, C, hC⟩ := MarkovChain.exists_abs_integral_mul_sub_le.{u} hP hirr hπ f h
   obtain ⟨Cf, hCf⟩ := MarkovChain.exists_abs_integral_centredSum_le.{u} hP hirr hπ f
   obtain ⟨Ch, hCh⟩ := MarkovChain.exists_abs_integral_centredSum_le.{u} hP hirr hπ h
-  refine ⟨c, fun Ω _ Pr _ μ X hX L hL ↦ ?_⟩
-  have hL0 : 0 < L := by omega
-  have hL1 : (L : ℝ) - 1 ≠ 0 := by
-    have : (2 : ℝ) ≤ L := by exact_mod_cast hL
-    linarith
-  have hLK : Tendsto (fun K : ℕ ↦ L * K) atTop atTop := tendsto_id.const_mul_atTop' hL0
+  refine ⟨c, fun Ω _ Pr _ μ X hX ↦ ?_⟩
   set Sf := MarkovChain.centredSum π f
   set Sh := MarkovChain.centredSum π h
   -- The centred processes, whose sums are the centred sums.
@@ -373,33 +368,34 @@ theorem chain_blockCovariance (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.
       have h2 := hCh Ω Pr μ X hX N
       have h3 : 0 ≤ Cf := (abs_nonneg _).trans h1
       gcongr
-    have hcov : Tendsto (fun N : ℕ ↦ (N : ℝ) *
-        cov[timeMean (fun t ω ↦ f (X t ω)) N, timeMean (fun t ω ↦ h (X t ω)) N; Pr]) atTop
-        (𝓝 c) := by
-      have h1 := hlim.sub hrest
-      rw [sub_zero] at h1
-      refine h1.congr' ?_
-      filter_upwards [eventually_gt_atTop 0] with N hN
-      have hN0 : (N : ℝ) ≠ 0 := by positivity
-      have hfLp := timeMean_memLp (Pr := Pr) (memLp_apply_state hX.1 f) N
-      have hhLp := timeMean_memLp (Pr := Pr) (memLp_apply_state hX.1 h) N
-      have h2 : cov[timeMean Y N, timeMean Z N; Pr] =
-          cov[timeMean (fun t ω ↦ f (X t ω)) N, timeMean (fun t ω ↦ h (X t ω)) N; Pr] := by
-        rw [funext (timeMean_sub_const (fun t ω ↦ f (X t ω)) (∑ s, f s * π s) hN),
-          funext (timeMean_sub_const (fun t ω ↦ h (X t ω)) (∑ s, h s * π s) hN),
-          covariance_sub_const_left (hfLp.integrable one_le_two),
-          covariance_sub_const_right (hhLp.integrable one_le_two)]
-      have h3 : ∫ ω, timeMean Y N ω ∂Pr = (∫ ω, Sf X N ω ∂Pr) / N := integral_div _ _
-      have h4 : ∫ ω, timeMean Z N ω ∂Pr = (∫ ω, Sh X N ω ∂Pr) / N := integral_div _ _
-      have h5 := hprod N 0
-      simp only [zero_add] at h5
-      rw [← h2, covariance_eq_sub (timeMean_memLp hYLp N) (timeMean_memLp hZLp N), h3, h4]
-      simp only [Pi.mul_apply]
-      rw [h5]
-      field_simp
-    refine (hcov.comp hLK).congr fun K ↦ ?_
-    simp only [Function.comp_apply, Nat.cast_mul]
-  · have hblock (i : ℕ) : Tendsto (fun K : ℕ ↦
+    have h1 := hlim.sub hrest
+    rw [sub_zero] at h1
+    refine h1.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with N hN
+    have hN0 : (N : ℝ) ≠ 0 := by positivity
+    have hfLp := timeMean_memLp (Pr := Pr) (memLp_apply_state hX.1 f) N
+    have hhLp := timeMean_memLp (Pr := Pr) (memLp_apply_state hX.1 h) N
+    have h2 : cov[timeMean Y N, timeMean Z N; Pr] =
+        cov[timeMean (fun t ω ↦ f (X t ω)) N, timeMean (fun t ω ↦ h (X t ω)) N; Pr] := by
+      rw [funext (timeMean_sub_const (fun t ω ↦ f (X t ω)) (∑ s, f s * π s) hN),
+        funext (timeMean_sub_const (fun t ω ↦ h (X t ω)) (∑ s, h s * π s) hN),
+        covariance_sub_const_left (hfLp.integrable one_le_two),
+        covariance_sub_const_right (hhLp.integrable one_le_two)]
+    have h3 : ∫ ω, timeMean Y N ω ∂Pr = (∫ ω, Sf X N ω ∂Pr) / N := integral_div _ _
+    have h4 : ∫ ω, timeMean Z N ω ∂Pr = (∫ ω, Sh X N ω ∂Pr) / N := integral_div _ _
+    have h5 := hprod N 0
+    simp only [zero_add] at h5
+    rw [← h2, covariance_eq_sub (timeMean_memLp hYLp N) (timeMean_memLp hZLp N), h3, h4]
+    simp only [Pi.mul_apply]
+    rw [h5]
+    field_simp
+  · intro L hL
+    have hL0 : 0 < L := by omega
+    have hL1 : (L : ℝ) - 1 ≠ 0 := by
+      have : (2 : ℝ) ≤ L := by exact_mod_cast hL
+      linarith
+    have hLK : Tendsto (fun K : ℕ ↦ L * K) atTop atTop := tendsto_id.const_mul_atTop' hL0
+    have hblock (i : ℕ) : Tendsto (fun K : ℕ ↦
         (∫ ω, Sf (fun t ↦ X (i * K + t)) K ω * Sh (fun t ↦ X (i * K + t)) K ω ∂Pr) / K) atTop
         (𝓝 c) :=
       tendsto_div_of_abs_sub_le fun K ↦ hC Ω Pr _ _ (hX'.shift hP (i * K)) K

@@ -74,10 +74,10 @@ private theorem sum_one_sub_div {N j₀ : ℕ} (hN : 0 < N) (h0 : 0 < j₀) :
     field_simp
     ring
 
-/-- **The bias of the estimate (1)** (`2.1:bias`), Hastings p. 99: the correlations `ρ_j`, `j ≥ j₀`,
-that the estimate leaves out are its bias: `E(estimate) = var(Ȳ) - N / ((N - j₀) (N - j₀ + 1)) *
-∑_{j₀ ≤ |j| < N} (1 - |j| / N) γ_j`, `γ_j` the covariance at the lag `j`. It is small when these
-correlations are negligible. -/
+/-- **The bias of the estimate (1)** (`2.1:bias`): the correlations `ρ_j`, `j ≥ j₀`, that the
+estimate leaves out are its bias: `E(estimate) = var(Ȳ) - N / ((N - j₀) (N - j₀ + 1)) * ∑_{j₀ ≤ |j|
+< N} (1 - |j| / N) γ_j`, `γ_j` the covariance at the lag `j`. Hastings (p. 99) says that the
+estimate may be used when these correlations are negligible; the formula makes this precise. -/
 theorem integral_varianceEstimate_eq {Y : ℕ → Ω → ℝ} (hY : IsSecondOrderStationary Y Pr) {N j₀ : ℕ}
     (h0 : 0 < j₀) (hj₀ : j₀ < N) :
     ∫ ω, varianceEstimate Y N j₀ ω ∂Pr = Var[Hastings1970.timeMean Y N; Pr] -
@@ -138,7 +138,8 @@ theorem integral_varianceEstimate_eq {Y : ℕ → Ω → ℝ} (hY : IsSecondOrde
   ring
 
 /-- **Equation (1)** (`eq:1`), Hastings p. 99: if the correlations `ρ_j` vanish for `j ≥ j₀`, the
-estimate is unbiased: its mean is `var(Ȳ)`. -/
+estimate is unbiased: its mean is `var(Ȳ)`. Hastings says that the estimate may be used "if the
+`ρ_j` are negligible for `j ≥ j₀`"; this makes the statement precise. -/
 theorem integral_varianceEstimate {Y : ℕ → Ω → ℝ} (hY : IsSecondOrderStationary Y Pr) {N j₀ : ℕ}
     (hj₀ : j₀ < N) (hρ : ∀ j, j₀ ≤ j → cov[Y 0, Y j; Pr] = 0) :
     ∫ ω, varianceEstimate Y N j₀ ω ∂Pr = Var[Hastings1970.timeMean Y N; Pr] := by

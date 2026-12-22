@@ -81,7 +81,9 @@ theorem IsComputation.mem {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) 𝕜}
   | succ t ih => rw [h.exact]; exact mul_mem (h.orthogonal t) ih
 
 /-- **The error of one step** (`3:step-error`), p. 106: `‖H_e(t+1)‖ ≤ (1 + k) ‖H_e(t)‖ + k`, where
-`‖E_e(t)‖ + ‖F(t)‖ ≤ k` for all `t`. Misprint: the paper has `E_c(t)` for `E_e(t)`. -/
+`‖E_e(t)‖ + ‖F(t)‖ ≤ k` for all `t`.
+
+Departure from the paper, a misprint: the paper has `E_c(t)` for `E_e(t)`. -/
 theorem step_error {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) 𝕜} (h : IsComputation H He E Ee F)
     {k : ℝ} (hk : ∀ t, euclideanNorm (Ee t) + euclideanNorm (F t) ≤ k) (t : ℕ) :
     euclideanNorm (He (t + 1)) ≤ (1 + k) * euclideanNorm (He t) + k := by
@@ -117,28 +119,43 @@ theorem difference_equation {k : ℝ} {U : ℕ → ℝ} (hU : ∀ t, U (t + 1) =
   | zero => simp
   | succ t ih => rw [hU, ih, pow_succ]; ring
 
-/-- **The error bound** (`3:error-bound`), p. 106, corrected: `‖H_e(t)‖ ≤ (1 + k)^t (1 + ‖H_e(0)‖) -
-1`, the solution `U_t` of the difference equation with `U_0 = ‖H_e(0)‖`. The paper prints `(1 + k)^t
-- 1 + ‖H_e(0)‖`, which does not solve the difference equation and is not a bound
-(`printed_error_bound_false`), except when `H_e(0) = 0` (`error_bound_exact_start`). It also prints
-`‖H_c(t)‖ ≤ U_t` for `‖H_e(t)‖ ≤ U_t`. -/
+/-- **The error bound** (`3:error-bound`), p. 106: `‖H_e(t)‖ ≤ U_t`, where `U_t` is the solution of
+the difference equation with `U_0 = ‖H_e(0)‖`, that is, `‖H_e(t)‖ ≤ (1 + k)^t (1 + ‖H_e(0)‖) - 1`.
+
+Departure from the paper: the paper prints the bound `(1 + k)^t - 1 + ‖H_e(0)‖`, which does not
+solve the difference equation and is not a bound (`printed_error_bound_false`), except when
+`H_e(0) = 0` (`error_bound_exact_start`) or `k = 0`. It also prints `‖H_c(t)‖ ≤ U_t` for
+`‖H_e(t)‖ ≤ U_t`. -/
 theorem error_bound {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) 𝕜} (h : IsComputation H He E Ee F)
     {k : ℝ} (hk : ∀ t, euclideanNorm (Ee t) + euclideanNorm (F t) ≤ k) (t : ℕ) :
     euclideanNorm (He t) ≤ (1 + k) ^ t * (1 + euclideanNorm (He 0)) - 1 := by
   have hk0 : 0 ≤ k := (add_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)).trans (hk 0)
-  let U : ℕ → ℝ := fun t ↦ (1 + k) ^ t * (1 + euclideanNorm (He 0)) - 1
-  have hU (t : ℕ) : U (t + 1) = (1 + k) * U t + k := by simp only [U, pow_succ]; ring
+  -- the solution of the difference equation
+  let U : ℕ → ℝ := fun t ↦ Nat.rec (euclideanNorm (He 0)) (fun _ u ↦ (1 + k) * u + k) t
   have hle : euclideanNorm (He t) ≤ U t := by
     induction t with
-    | zero => simp [U]
+    | zero => exact le_rfl
     | succ t ih =>
-      rw [hU]
+      change _ ≤ (1 + k) * U t + k
       exact (step_error h hk t).trans (by gcongr)
-  have hU0 : U 0 = euclideanNorm (He 0) := by simp [U]
-  rwa [difference_equation hU t, hU0] at hle
+  exact hle.trans_eq (difference_equation (U := U) (fun _ ↦ rfl) t)
 
-/-- **The error bound for an exact start** (`3:error-bound-exact`): when `H_e(0) = 0`, the printed
-bound holds: `‖H_e(t)‖ ≤ (1 + k)^t - 1`. -/
+/-- **Numerical stability for unitary matrices** (`3:unitary-error-bound`), p. 107: the bound holds
+for the computed values of the unitary matrices `H(t+1) = U'_ij(θ, φ) H(t)`. The norm is
+`‖A‖ = (∑ᵢⱼ |a_ij|²)^{1/2}`. -/
+theorem unitary_error_bound {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) ℂ}
+    (h0 : H 0 ∈ unitaryGroup (Fin m) ℂ)
+    (hE : ∀ t, ∃ i j : Fin m, ∃ θ φ γ : ℝ, i ≠ j ∧ E t = phasedRotation i j θ φ γ)
+    (hH : ∀ t, H (t + 1) = E t * H t)
+    (hc : ∀ t, H (t + 1) + He (t + 1) = (E t + Ee t) * (H t + He t) + F t) {k : ℝ}
+    (hk : ∀ t, euclideanNorm (Ee t) + euclideanNorm (F t) ≤ k) (t : ℕ) :
+    euclideanNorm (He t) ≤ (1 + k) ^ t * (1 + euclideanNorm (He 0)) - 1 := by
+  refine error_bound ⟨h0, fun t ↦ ?_, hH, hc⟩ hk t
+  obtain ⟨i, j, θ, φ, γ, hij, h⟩ := hE t
+  exact h ▸ (phasedRotation_mem hij θ φ γ).2
+
+/-- **The error bound for an exact start** (`3:error-bound-exact`): when `H_e(0) = 0`, the bound
+printed on p. 106 holds: `‖H_e(t)‖ ≤ (1 + k)^t - 1`. -/
 theorem error_bound_exact_start {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) 𝕜}
     (h : IsComputation H He E Ee F) (h0 : He 0 = 0) {k : ℝ}
     (hk : ∀ t, euclideanNorm (Ee t) + euclideanNorm (F t) ≤ k) (t : ℕ) :
@@ -147,9 +164,9 @@ theorem error_bound_exact_start {H He E Ee F : ℕ → Matrix (Fin m) (Fin m) �
   have h0' : euclideanNorm (He 0) = 0 := by simp [h0, euclideanNorm]
   rwa [h0', add_zero, mul_one] at this
 
-/-- **The printed error bound is false** (`3:error-bound-false`): for `m = 2` there is a computation
-with elementary orthogonal matrices `E(t)` and `F(t) = 0`, and a `k` with `‖E_e(t)‖ + ‖F(t)‖ ≤ k`,
-for which `‖H_e(1)‖ > (1 + k) - 1 + ‖H_e(0)‖`. -/
+/-- **The error bound printed on p. 106 is false** (`3:error-bound-false`): for `m = 2` there is a
+computation with elementary orthogonal matrices `E(t)` and `F(t) = 0`, and a `k` with `‖E_e(t)‖ +
+‖F(t)‖ ≤ k`, for which `‖H_e(1)‖ > (1 + k) - 1 + ‖H_e(0)‖`. -/
 theorem printed_error_bound_false :
     ∃ (H He E Ee F : ℕ → Matrix (Fin 2) (Fin 2) ℝ) (k : ℝ), IsComputation H He E Ee F ∧
       (∀ t, ∃ θ, E t = rotation 0 1 θ) ∧

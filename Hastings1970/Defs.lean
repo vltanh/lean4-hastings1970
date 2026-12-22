@@ -115,7 +115,8 @@ noncomputable def acceptedMoves (μ : Measure X) [SFinite μ] (q α : X → X �
   Kernel.withDensity (Kernel.const X μ) fun x x' ↦ q x x' * α x x'
 
 /-- Equation (6) for densities: `α(x, x') = s(x, x') / (1 + {π(x) q(x, x')} / {π(x') q(x', x)})`.
-When both products are zero, `0 / 0 = 0` and `α = s`; such moves are never made. -/
+When both products are zero, `0 / 0 = 0` and `α = s`; such a move is never proposed, or starts from
+a state of density zero. -/
 noncomputable def densityAcceptance (p : X → ℝ≥0∞) (q s : X → X → ℝ≥0∞) (x x' : X) : ℝ≥0∞ :=
   s x x' / (1 + (p x * q x x') / (p x' * q x' x))
 

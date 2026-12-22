@@ -17,16 +17,25 @@ open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
 /-- **The discrete approximation** (`2.2:cells`), p. 101: when the probability elements are
-approximated by `π(x_i) δμ(x_i)` and `q(x_i, x_j) δμ(x_j)`, the cells `δμ` cancel in the ratio
-`(π_i q_ij) / (π_j q_ji)`, which is `{π(x_i) q(x_i, x_j)} / {π(x_j) q(x_j, x_i)}`. -/
-theorem ratio_cells {S : Type*} (p : S → ℝ) (q : S → S → ℝ) {δ : S → ℝ} (hδ : ∀ i, 0 < δ i)
-    (i j : S) :
+approximated by `π(x_i) δμ(x_i)`, `p(x_i, x_j) δμ(x_j)` and `q(x_i, x_j) δμ(x_j)`, the cells `δμ`
+cancel in the ratio `(π_i q_ij) / (π_j q_ji)`, which is
+`{π(x_i) q(x_i, x_j)} / {π(x_j) q(x_j, x_i)}`, and equation (5) becomes
+`p(x_i, x_j) = q(x_i, x_j) α_ij` for `i ≠ j`. -/
+theorem ratio_cells {S : Type*} [Fintype S] [DecidableEq S] (p : S → ℝ) (q : S → S → ℝ) {δ : S → ℝ}
+    (hδ : ∀ i, 0 < δ i) (i j : S) :
     ((p i * δ i) * (q i j * δ j)) / ((p j * δ j) * (q j i * δ i)) =
-      (p i * q i j) / (p j * q j i) := by
-  have h := mul_pos (hδ i) (hδ j)
-  rw [show p i * δ i * (q i j * δ j) = p i * q i j * (δ i * δ j) by ring,
-    show p j * δ j * (q j i * δ i) = p j * q j i * (δ i * δ j) by ring,
-    mul_div_mul_right _ _ h.ne']
+        (p i * q i j) / (p j * q j i) ∧
+      ∀ r α : S → S → ℝ, i ≠ j →
+        r i j * δ j = transitionMatrix (Matrix.of fun i j ↦ q i j * δ j) α i j →
+          r i j = q i j * α i j := by
+  constructor
+  · have h := mul_pos (hδ i) (hδ j)
+    rw [show p i * δ i * (q i j * δ j) = p i * q i j * (δ i * δ j) by ring,
+      show p j * δ j * (q j i * δ i) = p j * q j i * (δ i * δ j) by ring,
+      mul_div_mul_right _ _ h.ne']
+  · intro r α hij h
+    rw [transitionMatrix_of_ne hij, Matrix.of_apply] at h
+    exact mul_right_cancel₀ (hδ j).ne' (h.trans (by ring))
 
 section Complete
 
@@ -66,7 +75,8 @@ theorem isReversible_completeKernel {A : Kernel X X} [IsSFiniteKernel A] {π : M
   intro B C hB hC
   rw [key hB hC, key hC hB, h hB hC, Set.inter_comm]
 
-/-- A Markov kernel that is reversible with respect to `π` leaves `π` invariant. -/
+/-- If the accepted moves satisfy the reversibility condition with respect to `π`, the completed
+kernel leaves `π` invariant. -/
 theorem invariant_completeKernel {A : Kernel X X} [IsSFiniteKernel A]
     (hA : ∀ x, A x Set.univ ≤ 1) {π : Measure X} [SFinite π] (h : A.IsReversible π) :
     (completeKernel A).Invariant π := by
@@ -125,7 +135,12 @@ private theorem isReversible_acceptedMoves {p : X → ℝ≥0∞} (hp : Measurab
 density `p` and proposals with density `q(x, ·)` with respect to `μ`, and `s(x, x')` symmetric with
 `0 ≤ α(x, x') ≤ 1`, the process that moves from `x` to `x'` with probability element
 `q(x, x') α(x, x') dμ(x')`, and stays at `x` otherwise, is a Markov process that satisfies the
-reversibility condition with respect to `π`; so `π` is a stationary distribution. -/
+reversibility condition with respect to `π`; so `π` is a stationary distribution.
+
+Departure from the paper: the paper argues that the densities may be used in place of the
+probabilities because the cells of a discrete approximation cancel (`ratio_cells`), "ignoring the
+underlying approximation", whose error it does not bound. Here the reversibility condition is proved
+for the continuous distributions themselves, by exchanging the order of integration. -/
 theorem density_method {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ x, p x ≠ ∞)
     {q s : X → X → ℝ≥0∞} (hq : Measurable (Function.uncurry q)) (hq' : ∀ x x', q x x' ≠ ∞)
     (hq1 : ∀ x, ∫⁻ x', q x x' ∂μ = 1) (hs : Measurable (Function.uncurry s))
@@ -179,8 +194,8 @@ private theorem metropolis_div {a b : ℝ≥0∞} (ha : a ≠ ∞) (hb : b ≠ �
     exact ((ENNReal.eq_div_iff (by simp) (by finiteness)).2
       (by rw [mul_comm, mul_add, mul_one, h3])).symm
 
-/-- **Metropolis's method with densities** (`2.2:metropolis-densities`): the method with the
-acceptance probability `min(1, r)`, `r` the test ratio. -/
+/-- **Metropolis's method with densities** (`2.2:metropolis-densities`), pp. 100-101: the method
+with the acceptance probability `min(1, r)`, `r` the test ratio. -/
 theorem density_metropolis {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ x, p x ≠ ∞)
     {q : X → X → ℝ≥0∞} (hq : Measurable (Function.uncurry q)) (hq' : ∀ x x', q x x' ≠ ∞)
     (hq1 : ∀ x, ∫⁻ x', q x x' ∂μ = 1) :
@@ -202,8 +217,9 @@ theorem density_metropolis {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀
   rw [h]
   exact min_le_left _ _
 
-/-- On a finite set of states with the counting measure, the method with densities is the method of
-(5) and (6): the kernel and the transition matrix have the same transition probabilities. -/
+/-- On a finite set of states with the counting measure, the kernel with the proposal density `q`
+and the acceptance probability `α` is the matrix `P` of equation (5): they have the same transition
+probabilities. -/
 theorem completeKernel_count {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S]
     [DiscreteMeasurableSpace S] {Q : Matrix S S ℝ} (hQ : Q ∈ Matrix.rowStochastic ℝ S)
     {α : S → S → ℝ} (hα : ∀ i j, 0 ≤ α i j ∧ α i j ≤ 1) (i j : S) :

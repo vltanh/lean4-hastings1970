@@ -68,9 +68,9 @@ proofs; this module imports only Mathlib.
   `E'_ij(θ)`.
 * `orthogonal_estimate` (pp. 105-106): averages over the orthogonal group.
 * `error_bound` (p. 106), corrected: the paper prints the bound `(1 + k)^t - 1 + ‖H_e(0)‖`, which is
-  not the solution of its difference equation and is false unless `H_e(0) = 0`; the solution is `(1
-  + k)^t (1 + ‖H_e(0)‖) - 1`. The paper also prints `E_c(t)` for `E_e(t)` in the condition on `k`,
-  and `‖H_c(t)‖ ≤ U_t` for `‖H_e(t)‖ ≤ U_t`.
+  not the solution of its difference equation and is false in general (it holds when `H_e(0) = 0` or
+  `k = 0`); the solution is `(1 + k)^t (1 + ‖H_e(0)‖) - 1`. The paper also prints `E_c(t)` for
+  `E_e(t)` in the condition on `k`, and `‖H_c(t)‖ ≤ U_t` for `‖H_e(t)‖ ≤ U_t`.
 * `gramSchmidt_method` (p. 108): independent orthogonal vectors from normal variates.
 -/
 
@@ -169,7 +169,8 @@ noncomputable def acceptedMoves (μ : Measure X) [SFinite μ] (q α : X → X �
   Kernel.withDensity (Kernel.const X μ) fun x x' ↦ q x x' * α x x'
 
 /-- Equation (6) for densities: `α(x, x') = s(x, x') / (1 + {π(x) q(x, x')} / {π(x') q(x', x)})`.
-When both products are zero, `0 / 0 = 0` and `α = s`; such moves are never made. -/
+When both products are zero, `0 / 0 = 0` and `α = s`; such a move is never proposed, or starts from
+a state of density zero. -/
 noncomputable def densityAcceptance (p : X → ℝ≥0∞) (q s : X → X → ℝ≥0∞) (x x' : X) : ℝ≥0∞ :=
   s x x' / (1 + (p x * q x x') / (p x' * q x' x))
 
@@ -326,17 +327,17 @@ theorem estimate {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (h
   sorry
 
 /-- **Equations (2) and (3)** (p. 99). For functions `f` and `h` of the states of an irreducible
-chain with any initial distribution, and `L ≥ 2` blocks of `K` observations, `s_ȲZ̄` estimates
-`cov(Ȳ, Z̄)`, and for `h = f`, `s²_Ȳ` estimates `var(Ȳ)`: as `K → ∞`, `N E(s_ȲZ̄)` and `N cov(Ȳ,
-Z̄)`, `N = LK`, have the same limit. -/
+chain with any initial distribution, `s_ȲZ̄` estimates `cov(Ȳ, Z̄)`, and for `h = f`, `s²_Ȳ`
+estimates `var(Ȳ)`: `N cov(Ȳ, Z̄)` has a limit as `N → ∞`, and with `L ≥ 2` blocks of `K → ∞`
+observations, `N = LK`, `N E(s_ȲZ̄)` has the same limit. -/
 theorem equation3 {P : Matrix S S ℝ} (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducible)
     {π : S → ℝ} (hπ : (∀ i, 0 ≤ π i) ∧ ∑ i, π i = 1) (hs : Matrix.vecMul π P = π) (f h : S → ℝ) :
     ∃ c : ℝ, ∀ (Ω : Type u) [MeasurableSpace Ω] (Pr : Measure Ω) [IsProbabilityMeasure Pr]
-      (μ : S → ℝ) (X : ℕ → Ω → S), IsMarkovChain Pr μ P X → ∀ L : ℕ, 2 ≤ L →
-        Tendsto (fun K : ℕ ↦ (L * K : ℝ) *
-          cov[timeMean (fun t ω ↦ f (X t ω)) (L * K), timeMean (fun t ω ↦ h (X t ω)) (L * K); Pr])
+      (μ : S → ℝ) (X : ℕ → Ω → S), IsMarkovChain Pr μ P X →
+        Tendsto (fun N : ℕ ↦ (N : ℝ) *
+          cov[timeMean (fun t ω ↦ f (X t ω)) N, timeMean (fun t ω ↦ h (X t ω)) N; Pr])
           atTop (𝓝 c) ∧
-        Tendsto (fun K : ℕ ↦ (L * K : ℝ) *
+        ∀ L : ℕ, 2 ≤ L → Tendsto (fun K : ℕ ↦ (L * K : ℝ) *
           ∫ ω, blockCovariance (fun t ω ↦ f (X t ω)) (fun t ω ↦ h (X t ω)) K L ω ∂Pr)
           atTop (𝓝 c) := by
   sorry

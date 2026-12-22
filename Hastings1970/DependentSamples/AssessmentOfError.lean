@@ -38,31 +38,58 @@ theorem factor_errors (μ : Measure X) [SigmaFinite μ] {p : (i : ℕ) → (Fin 
   rw [prod_mul_distrib, ENNReal.ofReal_prod_of_nonneg fun i _ ↦ ?_]
   linarith [hy1 i (fun j ↦ x (j.castLE i.isLt.le)) (x i)]
 
+/-- The factors of the density of a realization: the initial density and the transition densities.
+-/
+private theorem measurable_factor {a : X → ℝ≥0∞} (ha : Measurable a) {r : X → X → ℝ≥0∞}
+    (hr : Measurable (Function.uncurry r)) (i : ℕ) :
+    Measurable (Function.uncurry fun (x : Fin i → X) z ↦
+      if h : i = 0 then a z else r (x ⟨i - 1, by omega⟩) z) := by
+  rcases i with _ | i
+  · exact ha.comp measurable_snd
+  · have hlast : Measurable fun z : (Fin (i + 1) → X) × X ↦ z.1 (Fin.last i) :=
+      (measurable_pi_apply _).comp measurable_fst
+    exact hr.comp (hlast.prodMk measurable_snd)
+
 /-- **A realization as a single sample** (`2.6:realization`), p. 104: a realization `x_0, …, x_N` of
 a Markov process with initial density `a` and transition density `r(x, x')`, on a space of dimension
-`d`, is a single sample from a distribution of dimension `(N + 1)d`, whose factors are the steps of
-the process: its density is `a(x_0) r(x_0, x_1) ⋯ r(x_{N-1}, x_N)`. A process that keeps its state
-with positive probability has a transition density only with respect to a measure with atoms, such
-as the counting measure on a finite set of states. -/
+`d`, is a single sample from a distribution of dimension `(N + 1)d` (the paper counts `x_1, …, x_N`
+and has `Nd`), whose factors are the steps of the process: its density is `a(x_0) r(x_0, x_1) ⋯
+r(x_{N-1}, x_N)`. A process that keeps its state with positive probability has a transition density
+only with respect to a measure with atoms, such as the counting measure on a finite set of states.
+-/
 theorem realization_density (μ : Measure X) [SigmaFinite μ] {a : X → ℝ≥0∞} (ha : Measurable a)
     (ha1 : ∫⁻ z, a z ∂μ = 1) {r : X → X → ℝ≥0∞} (hr : Measurable (Function.uncurry r))
     (hr1 : ∀ x, ∫⁻ z, r x z ∂μ = 1) (N : ℕ) :
     sequentialLaw μ (fun i x z ↦ if h : i = 0 then a z else r (x ⟨i - 1, by omega⟩) z) (N + 1) =
       (Measure.pi fun _ : Fin (N + 1) ↦ μ).withDensity fun x ↦
         a (x 0) * ∏ t : Fin N, r (x t.castSucc) (x t.succ) := by
-  have hm (i : ℕ) : Measurable (Function.uncurry fun (x : Fin i → X) z ↦
-      if h : i = 0 then a z else r (x ⟨i - 1, by omega⟩) z) := by
-    rcases i with _ | i
-    · exact ha.comp measurable_snd
-    · have hlast : Measurable fun z : (Fin (i + 1) → X) × X ↦ z.1 (Fin.last i) :=
-        (measurable_pi_apply _).comp measurable_fst
-      exact hr.comp (hlast.prodMk measurable_snd)
   have h1 (i : ℕ) (x : Fin i → X) :
       ∫⁻ z, (if h : i = 0 then a z else r (x ⟨i - 1, by omega⟩) z) ∂μ = 1 := by
     rcases i with _ | i
     · exact ha1
     · exact hr1 _
-  rw [(factorization μ hm h1 (N + 1)).2]
+  rw [(factorization μ (measurable_factor ha hr) h1 (N + 1)).2]
+  congr 1
+  funext x
+  rw [Fin.prod_univ_succ]
+  rfl
+
+/-- **Errors in the steps of a Markov process** (`2.6:realization-errors`), p. 104: the analysis of
+`2.6:factors` for a realization `x_0, …, x_N` as a single sample. When the initial state is sampled
+from `a(x_0) (1 + y_0)` and the step at the time `t` from `r(x_{t-1}, x_t) (1 + y_t)`, `y_t` a
+function of `x_0, …, x_t`, the realization has the density
+`a(x_0) r(x_0, x_1) ⋯ r(x_{N-1}, x_N) ∏_t (1 + y_t)`. -/
+theorem realization_errors (μ : Measure X) [SigmaFinite μ] {a : X → ℝ≥0∞} (ha : Measurable a)
+    {r : X → X → ℝ≥0∞} (hr : Measurable (Function.uncurry r)) {y : (i : ℕ) → (Fin i → X) → X → ℝ}
+    (hy : ∀ i, Measurable (Function.uncurry (y i))) (hy1 : ∀ i x z, -1 ≤ y i x z)
+    (h1 : ∀ i (x : Fin i → X), ∫⁻ z, (if h : i = 0 then a z else r (x ⟨i - 1, by omega⟩) z) *
+      ENNReal.ofReal (1 + y i x z) ∂μ = 1) (N : ℕ) :
+    sequentialLaw μ (fun i x z ↦ (if h : i = 0 then a z else r (x ⟨i - 1, by omega⟩) z) *
+        ENNReal.ofReal (1 + y i x z)) (N + 1) =
+      (Measure.pi fun _ : Fin (N + 1) ↦ μ).withDensity fun x ↦
+        a (x 0) * (∏ t : Fin N, r (x t.castSucc) (x t.succ)) *
+          ENNReal.ofReal (∏ t : Fin (N + 1), (1 + y t (fun j ↦ x (j.castLE t.isLt.le)) (x t))) := by
+  rw [factor_errors μ (measurable_factor ha hr) hy hy1 h1 (N + 1)]
   congr 1
   funext x
   rw [Fin.prod_univ_succ]

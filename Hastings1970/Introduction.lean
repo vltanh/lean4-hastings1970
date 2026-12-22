@@ -192,18 +192,33 @@ theorem event_weights {A : Set X} {w w' : X → ℝ} (h : ∀ x ∈ A, w x = w' 
   · rw [Set.indicator_of_notMem hi, zero_mul, zero_mul]
 
 omit [IsProbabilityMeasure Pr] in
-/-- **Simulation of a conditional distribution** (`1:simulation`), p. 97: when `x = g(y)` is wanted
-given `h(y) = h₀`, the probability that the condition is satisfied at least once in `N` samples
-`y_1, …, y_N` is at most `N pr{h(y) = h₀}`: when `pr{h(y) = h₀}` is small, it is rarely satisfied
-even when the sample size is large. -/
-theorem simulation_condition {Y H : Type*} [MeasurableSpace Y] {ν : Measure Y} {h : Y → H} {h₀ : H}
-    (hh : MeasurableSet {y | h y = h₀}) {y : ℕ → Ω → Y} (hy : ∀ i, HasLaw (y i) ν Pr) (N : ℕ) :
-    Pr {ω | ∃ i ∈ Icc 1 N, h (y i ω) = h₀} ≤ N * ν {y | h y = h₀} := by
+/-- **Simulation** (`1:simulation`), p. 97: from samples `y_1, …, y_N` of a distribution `ν`, the
+values `x_i = g(y_i)` are samples of the distribution of `g(y)`. When samples of the conditional
+distribution of `g(y)` given `h(y) = h₀` are wanted, the expected number of the `y_i` that satisfy
+the condition is `N pr{h(y) = h₀}`, and the probability that one of them does is at most this
+number: when `pr{h(y) = h₀}` is small, the condition is rarely satisfied. -/
+theorem simulation_condition {Y H Z : Type*} [MeasurableSpace Y] [MeasurableSpace Z] {ν : Measure Y}
+    {g : Y → Z} (hg : Measurable g) {h : Y → H} {h₀ : H} (hh : MeasurableSet {y | h y = h₀})
+    {y : ℕ → Ω → Y} (hy : ∀ i, HasLaw (y i) ν Pr) (N : ℕ) :
+    (∀ i, HasLaw (fun ω ↦ g (y i ω)) (ν.map g) Pr) ∧
+      ∫⁻ ω, ∑ i ∈ Icc 1 N, {y | h y = h₀}.indicator 1 (y i ω) ∂Pr = N * ν {y | h y = h₀} ∧
+      Pr {ω | ∃ i ∈ Icc 1 N, h (y i ω) = h₀} ≤ N * ν {y | h y = h₀} := by
   have hset : {ω | ∃ i ∈ Icc 1 N, h (y i ω) = h₀} = ⋃ i ∈ Icc 1 N, y i ⁻¹' {y | h y = h₀} := by
     ext ω
     simp
   have hlaw (i : ℕ) : Pr (y i ⁻¹' {y | h y = h₀}) = ν {y | h y = h₀} := by
     rw [← (hy i).map_eq, Measure.map_apply_of_aemeasurable (hy i).aemeasurable hh]
+  refine ⟨fun i ↦ ⟨hg.comp_aemeasurable (hy i).aemeasurable, ?_⟩, ?_, ?_⟩
+  · rw [← (hy i).map_eq, AEMeasurable.map_map_of_aemeasurable hg.aemeasurable (hy i).aemeasurable]
+    rfl
+  · have hm : Measurable ({y | h y = h₀}.indicator (1 : Y → ℝ≥0∞)) := measurable_one.indicator hh
+    rw [lintegral_finsetSum' (f := fun i ω ↦ {y | h y = h₀}.indicator 1 (y i ω)) _ fun i _ ↦
+      hm.comp_aemeasurable (hy i).aemeasurable]
+    have h1 (i : ℕ) :
+        ∫⁻ ω, {y | h y = h₀}.indicator (1 : Y → ℝ≥0∞) (y i ω) ∂Pr = ν {y | h y = h₀} := by
+      rw [← lintegral_map' hm.aemeasurable (hy i).aemeasurable, (hy i).map_eq,
+        lintegral_indicator_one hh]
+    simp only [h1, sum_const, Nat.card_Icc, nsmul_eq_mul, Nat.add_sub_cancel]
   calc Pr {ω | ∃ i ∈ Icc 1 N, h (y i ω) = h₀}
       ≤ ∑ i ∈ Icc 1 N, Pr (y i ⁻¹' {y | h y = h₀}) := hset ▸ measure_biUnion_finset_le _ _
     _ = N * ν {y | h y = h₀} := by
