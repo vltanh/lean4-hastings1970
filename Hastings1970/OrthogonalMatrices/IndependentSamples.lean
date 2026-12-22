@@ -257,7 +257,8 @@ namespace Counted
 
 instance : Monad Counted where
   pure a := ⟨a, 0, 0⟩
-  bind x f := ⟨(f x.value).value, x.arithmetic + (f x.value).arithmetic, x.roots + (f x.value).roots⟩
+  bind x f :=
+    ⟨(f x.value).value, x.arithmetic + (f x.value).arithmetic, x.roots + (f x.value).roots⟩
 
 /-- An addition. -/
 noncomputable def add (a b : ℝ) : Counted ℝ := ⟨a + b, 1, 0⟩

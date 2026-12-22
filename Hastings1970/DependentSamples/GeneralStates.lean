@@ -53,8 +53,8 @@ theorem isMarkovKernel_completeKernel {A : Kernel X X} [IsSFiniteKernel A]
 /-- If the accepted moves satisfy the reversibility condition with respect to `π`, so does the
 completed kernel: the state is unchanged in the other case, which is reversible for every
 distribution. -/
-theorem isReversible_completeKernel {A : Kernel X X} [IsSFiniteKernel A]
-    (hA : ∀ x, A x Set.univ ≤ 1) {π : Measure X} [SFinite π] (h : A.IsReversible π) :
+theorem isReversible_completeKernel {A : Kernel X X} [IsSFiniteKernel A] {π : Measure X}
+    [SFinite π] (h : A.IsReversible π) :
     (completeKernel A).IsReversible π := by
   have hm : Measurable fun x ↦ 1 - A x Set.univ := measurable_const.sub (A.measurable_coe .univ)
   have key {B C : Set X} (hB : MeasurableSet B) (hC : MeasurableSet C) :
@@ -71,7 +71,7 @@ theorem invariant_completeKernel {A : Kernel X X} [IsSFiniteKernel A]
     (hA : ∀ x, A x Set.univ ≤ 1) {π : Measure X} [SFinite π] (h : A.IsReversible π) :
     (completeKernel A).Invariant π := by
   have := isMarkovKernel_completeKernel hA
-  exact (isReversible_completeKernel hA h).invariant
+  exact (isReversible_completeKernel h).invariant
 
 end Complete
 
@@ -151,7 +151,7 @@ theorem density_method {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ x, 
       (ENNReal.mul_ne_top (hp' x') (hq' x' x))]
   have : IsFiniteKernel (acceptedMoves μ q (densityAcceptance p q s)) :=
     ⟨1, ENNReal.one_lt_top, hA⟩
-  exact ⟨isMarkovKernel_completeKernel hA, isReversible_completeKernel hA hrev,
+  exact ⟨isMarkovKernel_completeKernel hA, isReversible_completeKernel hrev,
     invariant_completeKernel hA hrev⟩
 
 /-- With `a = p(x) q(x, x')` and `b = p(x') q(x', x)`, the symmetric function

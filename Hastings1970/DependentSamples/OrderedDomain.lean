@@ -150,7 +150,7 @@ private theorem completeKernel_coordinateMoves {p : (Fin (n + 1) → ℝ) → �
   have := isFiniteKernel_coordinateMoves (k := k) hq hq1 hα hα1
   have hA := coordinateMoves_univ_le (k := k) hq hq1 hα hα1
   exact ⟨isMarkovKernel_completeKernel hA,
-    isReversible_completeKernel hA (isReversible_coordinateMoves hp hq hq1 hα hα1 h)⟩
+    isReversible_completeKernel (isReversible_coordinateMoves hp hq hq1 hα hα1 h)⟩
 
 end CoordinateMoves
 

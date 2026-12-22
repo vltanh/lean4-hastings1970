@@ -13,8 +13,8 @@ public import Hastings1970.OrthogonalMatrices.Stability
 
 /-! # Hastings 1970: the proofs of the statements of record
 
-Each theorem of `Hastings1970.Challenge`, word for word, with its proof from the paper's library. The
-two modules have the same definitions, those of `Hastings1970.Defs`. -/
+Each theorem of `Hastings1970.Challenge`, word for word, with its proof from the paper's library.
+The two modules have the same definitions, those of `Hastings1970.Defs`. -/
 
 @[expose] public section
 

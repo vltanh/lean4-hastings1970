@@ -369,7 +369,7 @@ private theorem continuous_signedMatrix (p : Fin m × Fin m) : Continuous (signe
 
 private theorem signedMatrix_mem {p : Fin m × Fin m} (hp : p.1 ≠ p.2) (z : ℝ × Bool × Bool) :
     signedMatrix p z ∈ unitaryGroup (Fin m) ℝ :=
-  (signedRotation_mem hp (by split_ifs <;> simp) (by split_ifs <;> simp) z.1).1
+  (signedRotation_mem hp (by split_ifs <;> simp) z.1).1
 
 private theorem measurable_signedMatrix :
     Measurable fun z : (Fin m × Fin m) × ℝ × Bool × Bool ↦ toUnitary (signedMatrix z.1 z.2) :=
@@ -606,7 +606,7 @@ theorem group_method {ν : Measure G} [IsProbabilityMeasure ν] [ν.IsInvInvaria
         (map_mul_left_eq_self μ) (leftWalk_apply ν) hF
     have := isFiniteKernel_withDensity_min (leftWalk ν) hp
     have h3 : IsMarkovKernel P := isMarkovKernel_completeKernel h1
-    have h4 : P.IsReversible (μ.withDensity p) := isReversible_completeKernel h1 h2
+    have h4 : P.IsReversible (μ.withDensity p) := isReversible_completeKernel h2
     exact ⟨h3, h4, h4.invariant⟩
 
 /-- **Removing an integral over the group** (`3:marginal`), pp. 107-108: to sample from the
@@ -647,7 +647,7 @@ theorem marginal_method {X : Type*} [MeasurableSpace X] {ξ : Measure X} [SigmaF
       rfl
   have := isFiniteKernel_withDensity_min D hq
   have h3 : IsMarkovKernel changeH := isMarkovKernel_completeKernel h1
-  have h4 : changeH.IsReversible ((ξ.prod μ).withDensity q) := isReversible_completeKernel h1 h2
+  have h4 : changeH.IsReversible ((ξ.prod μ).withDensity q) := isReversible_completeKernel h2
   exact ⟨h3, h4, h4.invariant.comp (invariant_change_fst hq hK)⟩
 
 /-- **A density that is an average** (`3:average`), p. 108: to sample from the distribution
@@ -686,7 +686,7 @@ private theorem isInvInvariant_map {G B : Type*} [Group G] [MeasurableSpace G] [
 /-- **The steps are symmetric** (`3:symmetric-steps`), pp. 105-107: the distributions of `E_ij(θ)`,
 `E'_ij(θ)` and `U'_ij(θ, φ)` are unchanged by inversion, so the processes satisfy the reversibility
 condition. -/
-theorem isInvInvariant_laws (hm : 2 ≤ m) :
+theorem isInvInvariant_laws :
     (rotationLaw m).IsInvInvariant ∧ (signedRotationLaw m).IsInvInvariant ∧
       (phasedRotationLaw m).IsInvInvariant := by
   refine ⟨isInvInvariant_map measurable_rotationLaw fun p hp ↦ ?_, ?_,
@@ -829,7 +829,7 @@ theorem orthogonal_estimate (hm : 2 ≤ m) {μ : Measure (unitaryGroup (Fin m) �
     exact signedRotation_mem_support hij hr hε θ
   · refine h2.trans (toUnitary_prod fun A hA ↦ ?_).symm
     obtain ⟨i, j, r, ε, θ, hij, hr, hε, rfl⟩ := h1 A hA
-    exact (signedRotation_mem hij hr hε θ).1
+    exact (signedRotation_mem hij hε θ).1
 
 /-- The element of the group of the matrices of determinant `1` that is equal to the given
 orthogonal matrix, when that has determinant `1`. -/

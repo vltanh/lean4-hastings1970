@@ -103,11 +103,9 @@ theorem signedRotation_eq (i j r : Fin m) (ε θ : ℝ) :
   rw [diagonal_mul]
   rfl
 
-set_option linter.unusedVariables false in
-/-- **The matrices `E'_ij(θ)`** (`3:signed-rotation`), p. 106: with `r` one of `i` and `j` and
-`ε = ±1`, `E'_ij(θ)` is orthogonal, with determinant `ε`. -/
-theorem signedRotation_mem {i j r : Fin m} (hij : i ≠ j) (hr : r = i ∨ r = j) {ε : ℝ}
-    (hε : ε = 1 ∨ ε = -1) (θ : ℝ) :
+/-- **The matrices `E'_ij(θ)`** (`3:signed-rotation`), p. 106: for `ε = ±1`, `E'_ij(θ)` is
+orthogonal, with determinant `ε`. In the paper the row `r` is `i` or `j`; any row will do. -/
+theorem signedRotation_mem {i j r : Fin m} (hij : i ≠ j) {ε : ℝ} (hε : ε = 1 ∨ ε = -1) (θ : ℝ) :
     signedRotation i j r ε θ ∈ unitaryGroup (Fin m) ℝ ∧ (signedRotation i j r ε θ).det = ε := by
   rw [signedRotation_eq]
   constructor

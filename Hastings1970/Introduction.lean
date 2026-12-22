@@ -152,7 +152,7 @@ density `q` that is positive where `f p` does not vanish, the estimate
 `Ĵ_2 = ∑ {f(x_i) p(x_i)} / {q(x_i) N}` has the mean `J = ∫ f(x) p(x) dx` and tends to `J` almost
 surely as `N → ∞`. -/
 theorem importance_sampling {p q f : X → ℝ} (hp : Measurable p) (hq : Measurable q)
-    (hq0 : ∀ x, 0 ≤ q x) (hf : Measurable f) (hint : Integrable (fun x ↦ f x * p x) μ)
+    (hf : Measurable f) (hint : Integrable (fun x ↦ f x * p x) μ)
     (hsupp : ∀ x, f x * p x ≠ 0 → 0 < q x) {x : ℕ → Ω → X}
     (hx : ∀ i, HasLaw (x i) (μ.withDensity fun x ↦ ENNReal.ofReal (q x)) Pr)
     (hind : iIndepFun x Pr) :

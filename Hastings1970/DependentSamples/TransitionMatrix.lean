@@ -124,7 +124,7 @@ the path so far. -/
 theorem simulation {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace S] [DiscreteMeasurableSpace S]
     {Pr : Measure Ω} [IsProbabilityMeasure Pr] {Q : Matrix S S ℝ}
     (hQ : Q ∈ Matrix.rowStochastic ℝ S) {α : S → S → ℝ} (hα : ∀ i j, 0 ≤ α i j ∧ α i j ≤ 1)
-    {μ : S → ℝ} (hμ : ∀ i, 0 ≤ μ i) {X J : ℕ → Ω → S} (hX : ∀ t, Measurable (X t))
+    {μ : S → ℝ} {X J : ℕ → Ω → S} (hX : ∀ t, Measurable (X t))
     (hJ : ∀ t, Measurable (J t)) (h0 : ∀ i, Pr {ω | X 0 ω = i} = ENNReal.ofReal (μ i))
     (hstep : ∀ (t : ℕ) (x : Fin (t + 1) → S) (j k : S),
       Pr {ω | (∀ u : Fin (t + 1), X u ω = x u) ∧ J t ω = j ∧ X (t + 1) ω = k} =
@@ -364,12 +364,12 @@ theorem gGamma_infinity {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1) (i j : S) :
   have := tendsto_rpow_atTop_of_base_lt_one (x / 2) (by linarith) (by linarith)
   simpa [gGamma, barkerS] using (this.const_mul 2).const_add 1
 
+omit [Fintype S] [DecidableEq S] in
 /-- **Only the test ratio enters** (`2.2:testratio`), p. 100: for the choices of `s_ij` considered,
 the acceptance probability of a proposed move is a function of the test ratio alone, given the pair
 of states when `g` depends on it. -/
-theorem acceptance_testRatio (hπ : ∀ i, 0 < π i) (hQ : Q ∈ Matrix.rowStochastic ℝ S)
-    {π' : S → ℝ} (hπ' : ∀ i, 0 < π' i) {Q' : Matrix S S ℝ} (hQ' : Q' ∈ Matrix.rowStochastic ℝ S)
-    (g : S → S → ℝ → ℝ) {i j : S} (hij : 0 < Q i j) (hij' : 0 < Q' i j)
+theorem acceptance_testRatio (hπ : ∀ i, 0 < π i) {π' : S → ℝ} (hπ' : ∀ i, 0 < π' i)
+    {Q' : Matrix S S ℝ} (g : S → S → ℝ → ℝ) {i j : S} (hij : 0 < Q i j) (hij' : 0 < Q' i j)
     (h : testRatio π Q i j = testRatio π' Q' i j) :
     acceptance π Q (fun i j ↦
         g i j (min ((π i * Q i j) / (π j * Q j i)) ((π j * Q j i) / (π i * Q i j)))) i j =
@@ -425,7 +425,7 @@ theorem rejection_near_mode {π : S → ℝ} (hπ : ∀ i, 0 < π i) {Q : Matrix
 /-- **Proportionality** (`1:ratios`), p. 98, and Section 2.5, p. 103: for the choices of `s_ij`
 considered, the matrix `P` depends on `π` only through the ratios `π_j / π_i`, so `π` need only be
 known up to a constant of proportionality. -/
-theorem transitionMatrix_smul {π : S → ℝ} (hπ : ∀ i, 0 < π i) (Q : Matrix S S ℝ)
+theorem transitionMatrix_smul {π : S → ℝ} (Q : Matrix S S ℝ)
     (g : S → S → ℝ → ℝ) {c : ℝ} (hc : 0 < c) :
     let s : (S → ℝ) → S → S → ℝ := fun π i j ↦
       g i j (min ((π i * Q i j) / (π j * Q j i)) ((π j * Q j i) / (π i * Q i j)))
