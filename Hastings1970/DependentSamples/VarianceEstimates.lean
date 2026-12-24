@@ -215,17 +215,15 @@ private theorem integral_apply_state (hP : P ∈ Matrix.rowStochastic ℝ S)
     ∫ ω, h (X t ω) ∂Pr = ∑ i, π i * h i := by
   induction t generalizing h with
   | zero =>
-    rw [← integral_map (hX.1 0).aemeasurable (f := h) .of_discrete, integral_fintype .of_finite]
+    rw [← integral_map (hX.measurable 0).aemeasurable (f := h) .of_discrete,
+      integral_fintype .of_finite]
     refine sum_congr rfl fun i _ ↦ ?_
-    have h1 : X 0 ⁻¹' {i} = {ω | ∀ t : Fin (0 + 1), X t ω = i} := by
-      ext ω
-      simp
-    rw [measureReal_def, Measure.map_apply (hX.1 0) (measurableSet_singleton i), h1,
-      hX.2 0 fun _ ↦ i]
-    simp [ENNReal.toReal_ofReal (hπ.1 i)]
+    rw [map_measureReal_apply (hX.measurable 0) (measurableSet_singleton i),
+      ← hX.measureReal_zero i]
+    rfl
   | succ t ih =>
-    have h1 := MarkovChain.IsMarkovChain.integral_mul_step hP hX (n := t) (𝕜 := ℝ) (fun _ ↦ 1)
-      fun _ j ↦ h j
+    have h1 := MarkovChain.IsMarkovChain.integral_mul_step hP hX.toMarkovChain (n := t) (𝕜 := ℝ)
+      (fun _ ↦ 1) fun _ j ↦ h j
     simp only [one_mul, RCLike.ofReal_real_eq_id, id_eq] at h1
     rw [h1, ih fun i ↦ ∑ j, P i j * h j]
     simp_rw [mul_sum]
@@ -245,7 +243,7 @@ private theorem integral_mul_apply_state (hP : P ∈ Matrix.rowStochastic ℝ S)
   induction t generalizing h with
   | zero => simp
   | succ t ih =>
-    have h1 := MarkovChain.IsMarkovChain.integral_mul_step hP hX (n := s + t) (𝕜 := ℝ)
+    have h1 := MarkovChain.IsMarkovChain.integral_mul_step hP hX.toMarkovChain (n := s + t) (𝕜 := ℝ)
       (fun x ↦ f (x ⟨s, by omega⟩)) fun _ j ↦ h j
     simp only [RCLike.ofReal_real_eq_id, id_eq] at h1
     rw [← add_assoc, h1, pow_succ, ← Matrix.mulVec_mulVec]
@@ -258,7 +256,8 @@ private theorem covariance_apply_state (hP : P ∈ Matrix.rowStochastic ℝ S)
     [IsProbabilityMeasure Pr] {X : ℕ → Ω → S} (hX : IsMarkovChain Pr π P X) (f : S → ℝ) (s t : ℕ) :
     cov[fun ω ↦ f (X s ω), fun ω ↦ f (X (s + t) ω); Pr] =
       ∑ i, ∑ k, π i * f i * ((P ^ t) i k - π k) * f k := by
-  rw [covariance_eq_sub (memLp_apply_state hX.1 f s) (memLp_apply_state hX.1 f (s + t)),
+  rw [covariance_eq_sub (memLp_apply_state hX.measurable f s)
+      (memLp_apply_state hX.measurable f (s + t)),
     integral_apply_state hP hπ hX, integral_apply_state hP hπ hX]
   simp only [Pi.mul_apply]
   rw [integral_mul_apply_state hP hX,
@@ -300,7 +299,7 @@ theorem chain_spectral (hP : P ∈ Matrix.rowStochastic ℝ S) (hprim : P.IsPrim
   have hcov (s t : ℕ) : cov[Y s, Y (s + t); Pr] =
       ∑ i, ∑ k, π i * f i * ((P ^ t) i k - π k) * f k := covariance_apply_state hP hπ hX f s t
   have hstat : IsSecondOrderStationary Y Pr := by
-    refine ⟨memLp_apply_state hX.1 f, fun t ↦ ?_, fun s t ↦ ?_⟩
+    refine ⟨memLp_apply_state hX.measurable f, fun t ↦ ?_, fun s t ↦ ?_⟩
     · exact (integral_apply_state hP hπ hX f t).trans (integral_apply_state hP hπ hX f 0).symm
     · rw [hcov, ← hcov 0 t, zero_add]
   -- The autocovariances decay geometrically.
@@ -344,9 +343,9 @@ theorem chain_blockCovariance (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.
   set Y : ℕ → Ω → ℝ := fun t ω ↦ f (X t ω) - ∑ s, f s * π s
   set Z : ℕ → Ω → ℝ := fun t ω ↦ h (X t ω) - ∑ s, h s * π s
   have hYLp (t : ℕ) : MemLp (Y t) 2 Pr :=
-    memLp_apply_state hX.1 (fun i ↦ f i - ∑ s, f s * π s) t
+    memLp_apply_state hX.measurable (fun i ↦ f i - ∑ s, f s * π s) t
   have hZLp (t : ℕ) : MemLp (Z t) 2 Pr :=
-    memLp_apply_state hX.1 (fun i ↦ h i - ∑ s, h s * π s) t
+    memLp_apply_state hX.measurable (fun i ↦ h i - ∑ s, h s * π s) t
   have hprod (N m : ℕ) :
       ∫ ω, timeMean (fun t ↦ Y (m + t)) N ω * timeMean (fun t ↦ Z (m + t)) N ω ∂Pr =
         (∫ ω, Sf (fun t ↦ X (m + t)) N ω * Sh (fun t ↦ X (m + t)) N ω ∂Pr) / N / N := by
@@ -355,8 +354,8 @@ theorem chain_blockCovariance (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.
     change Sf (fun t ↦ X (m + t)) N ω / N * (Sh (fun t ↦ X (m + t)) N ω / N) = _
     ring
   have hlim : Tendsto (fun N : ℕ ↦ (∫ ω, Sf X N ω * Sh X N ω ∂Pr) / N) atTop (𝓝 c) :=
-    tendsto_div_of_abs_sub_le fun N ↦ hC Ω Pr μ X hX N
-  have hX' : MarkovChain.IsMarkovChain Pr μ P X := hX
+    tendsto_div_of_abs_sub_le fun N ↦ hC Ω Pr μ X hX.toMarkovChain N
+  have hX' : MarkovChain.IsMarkovChain Pr μ P X := hX.toMarkovChain
   constructor
   · -- `N cov(Ȳ, Z̄) = E(S^f S^h) / N - E(S^f) E(S^h) / N`, and the means are bounded.
     have hrest : Tendsto (fun N : ℕ ↦ (∫ ω, Sf X N ω ∂Pr) * (∫ ω, Sh X N ω ∂Pr) / N) atTop
@@ -364,8 +363,8 @@ theorem chain_blockCovariance (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.
       refine squeeze_zero_norm (fun N ↦ ?_)
         (tendsto_natCast_atTop_atTop.const_div_atTop (Cf * Ch))
       rw [norm_div, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_natCast]
-      have h1 := hCf Ω Pr μ X hX N
-      have h2 := hCh Ω Pr μ X hX N
+      have h1 := hCf Ω Pr μ X hX' N
+      have h2 := hCh Ω Pr μ X hX' N
       have h3 : 0 ≤ Cf := (abs_nonneg _).trans h1
       gcongr
     have h1 := hlim.sub hrest
@@ -373,8 +372,8 @@ theorem chain_blockCovariance (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.
     refine h1.congr' ?_
     filter_upwards [eventually_gt_atTop 0] with N hN
     have hN0 : (N : ℝ) ≠ 0 := by positivity
-    have hfLp := timeMean_memLp (Pr := Pr) (memLp_apply_state hX.1 f) N
-    have hhLp := timeMean_memLp (Pr := Pr) (memLp_apply_state hX.1 h) N
+    have hfLp := timeMean_memLp (Pr := Pr) (memLp_apply_state hX.measurable f) N
+    have hhLp := timeMean_memLp (Pr := Pr) (memLp_apply_state hX.measurable h) N
     have h2 : cov[timeMean Y N, timeMean Z N; Pr] =
         cov[timeMean (fun t ω ↦ f (X t ω)) N, timeMean (fun t ω ↦ h (X t ω)) N; Pr] := by
       rw [funext (timeMean_sub_const (fun t ω ↦ f (X t ω)) (∑ s, f s * π s) hN),
@@ -444,10 +443,10 @@ theorem blockVariance_chiSquared (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr :
       atTop id (fun _ ↦ Pr) (chiSquared (L - 1)) := by
   obtain ⟨n, rfl⟩ : ∃ n, L = n + 1 := ⟨L - 1, by omega⟩
   obtain ⟨v', h'⟩ := MarkovChain.exists_tendstoInDistribution_blocks hP hirr hπ f
-  obtain ⟨hvar', hblocks⟩ := h' Ω Pr μ X hX
+  obtain ⟨hvar', hblocks⟩ := h' Ω Pr μ X hX.toMarkovChain
   set Y : ℕ → Ω → ℝ := fun t ω ↦ f (X t ω)
   set m := ∑ s, f s * π s
-  have hYLp (t : ℕ) : MemLp (Y t) 2 Pr := memLp_apply_state hX.1 f t
+  have hYLp (t : ℕ) : MemLp (Y t) 2 Pr := memLp_apply_state hX.measurable f t
   -- The two asymptotic variances are the same limit.
   have hvv : v = v' := by
     refine tendsto_nhds_unique hvar (hvar'.congr' ?_)

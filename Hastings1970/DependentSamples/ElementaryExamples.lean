@@ -93,10 +93,8 @@ private theorem poissonChain_metropolis (l : ℝ≥0) :
     IsMarkovKernel (poissonChain l) ∧ (poissonChain l).IsReversible (poissonMeasure l) ∧
       (poissonChain l).Invariant (poissonMeasure l) := by
   rw [← withDensity_poissonDensity]
-  refine density_metropolis .of_discrete (fun _ ↦ ENNReal.ofReal_ne_top) .of_discrete
-    (fun i j ↦ ?_) fun i ↦ ?_
-  · unfold poissonProposal
-    split_ifs <;> finiteness
+  refine density_metropolis .of_discrete (.of_forall fun _ ↦ ENNReal.ofReal_ne_top) .of_discrete
+    fun i ↦ ?_
   · rw [lintegral_count]
     exact (poissonProposal_symm_sum i i).2
 
@@ -361,7 +359,7 @@ theorem example2 {ε Δ : ℝ} (hε : ε = 1 ∨ ε = -1) (hΔ : 0 < Δ) :
     · rw [min_eq_left (ENNReal.one_le_ofReal.2 h1)]
     · rw [min_eq_right (ENNReal.ofReal_le_one.2 (not_le.1 h1).le)]
   rw [h, gaussianReal_of_var_ne_zero 0 one_ne_zero]
-  exact density_metropolis (measurable_gaussianPDF 0 1) (fun _ ↦ gaussianPDF_ne_top) hq hq'
+  exact density_metropolis (measurable_gaussianPDF 0 1) (.of_forall fun _ ↦ gaussianPDF_ne_top) hq
     fun x ↦ (normalProposal_symm_lintegral hε hΔ x x).2
 
 /-- **Example 2, independent observations** (`2.3:independent`), p. 101: the standard deviation of

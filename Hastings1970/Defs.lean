@@ -60,13 +60,18 @@ noncomputable def metropolisS (π : S → ℝ) (Q : Matrix S S ℝ) (i j : S) : 
 def barkerS (_ _ : S) : ℝ := 1
 
 /-- The process `X` on the probability space `(Ω, Pr)` is a Markov chain with initial distribution
-`μ` and transition matrix `P`: it follows the path `x_0, …, x_N` with probability `μ(x_0) p(x_0,
-x_1) ⋯ p(x_{N-1}, x_N)`. -/
-def IsMarkovChain {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace S] (Pr : Measure Ω)
-    (μ : S → ℝ) (P : Matrix S S ℝ) (X : ℕ → Ω → S) : Prop :=
-  (∀ t, Measurable (X t)) ∧
-    ∀ (N : ℕ) (x : Fin (N + 1) → S), Pr {ω | ∀ t : Fin (N + 1), X t ω = x t} =
-      ENNReal.ofReal (μ (x 0) * ∏ t : Fin N, P (x t.castSucc) (x t.succ))
+`μ` and transition matrix `P`: the weights `μ(i)` are nonnegative, and `X` follows the path `x_0, …,
+x_N` with probability `μ(x_0) p(x_0, x_1) ⋯ p(x_{N-1}, x_N)`. For `N = 0` this says that `X(0) = i`
+has probability `μ(i)`, so the weights add up to one. -/
+structure IsMarkovChain {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace S] (Pr : Measure Ω)
+    (μ : S → ℝ) (P : Matrix S S ℝ) (X : ℕ → Ω → S) : Prop where
+  /-- The weights of the initial distribution are nonnegative. -/
+  nonneg : ∀ i, 0 ≤ μ i
+  /-- The states `X(t)` are random variables. -/
+  measurable : ∀ t, Measurable (X t)
+  /-- The probability of a path is `μ(x_0) p(x_0, x_1) ⋯ p(x_{N-1}, x_N)`. -/
+  path : ∀ (N : ℕ) (x : Fin (N + 1) → S), Pr {ω | ∀ t : Fin (N + 1), X t ω = x t} =
+    ENNReal.ofReal (μ (x 0) * ∏ t : Fin N, P (x t.castSucc) (x t.succ))
 
 end Finite
 
@@ -116,7 +121,7 @@ noncomputable def acceptedMoves (μ : Measure X) [SFinite μ] (q α : X → X �
 
 /-- Equation (6) for densities: `α(x, x') = s(x, x') / (1 + {π(x) q(x, x')} / {π(x') q(x', x)})`.
 When both products are zero, `0 / 0 = 0` and `α = s`; such a move is never proposed, or starts from
-a state of density zero. -/
+a state of density zero. When both are infinite, `∞ / ∞ = 0` and `α = s` as well. -/
 noncomputable def densityAcceptance (p : X → ℝ≥0∞) (q s : X → X → ℝ≥0∞) (x x' : X) : ℝ≥0∞ :=
   s x x' / (1 + (p x * q x x') / (p x' * q x' x))
 

@@ -167,7 +167,7 @@ theorem equation7 (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrreducibl
   filter_upwards [eventually_gt_atTop 0] with N hN
   rw [← integral_const_mul]
   refine integral_mono_of_nonneg (.of_forall fun ω ↦ sq_nonneg _)
-    (((memLp_timeMean hX.1 g N 2).sub (memLp_const 0)).integrable_sq.const_mul _)
+    (((memLp_timeMean hX.measurable g N 2).sub (memLp_const 0)).integrable_sq.const_mul _)
     (.of_forall fun ω ↦ ?_)
   have hZ := le_timeMean hcF X hN ω
   simp only
@@ -228,7 +228,7 @@ private theorem exists_integral_timeMean_pow_four_le (hP : P ∈ Matrix.rowStoch
   rw [integral_div]
   calc (∫ ω, MarkovChain.centredSum ρ F X N ω ^ 4 ∂Pr) / N ^ 4 ≤ |C| * N ^ 2 / N ^ 4 := by
         gcongr
-        exact (hC Ω Pr μ X hX N).trans (by gcongr; exact le_abs_self C)
+        exact (hC Ω Pr μ X hX.toMarkovChain N).trans (by gcongr; exact le_abs_self C)
     _ = |C| / N ^ 2 := by field_simp
 
 /-- **The variance of the ratio** (`2.5:ratiovariance`), p. 103: for `Î = Ȳ / Z̄`,
@@ -264,8 +264,8 @@ theorem ratio_variance (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrred
   refine ⟨(v₁ - 2 * weightedMean π f * v₂ + weightedMean π f ^ 2 * v₃) / weightedMean π' G ^ 2,
     fun Ω _ Pr _ μ X hX ↦ ?_⟩
   intro Y Z I
-  have hmeasF N : Measurable (timeMean Y N) := measurable_timeMean hX.1 F N
-  have hmeasG N : Measurable (timeMean Z N) := measurable_timeMean hX.1 G N
+  have hmeasF N : Measurable (timeMean Y N) := measurable_timeMean hX.measurable F N
+  have hmeasG N : Measurable (timeMean Z N) := measurable_timeMean hX.measurable G N
   have hEZ : Tendsto (fun N : ℕ ↦ ∫ ω, timeMean Z N ω ∂Pr) atTop (𝓝 (weightedMean π' G)) := by
     rw [← sum_mul_normalize]
     exact tendsto_integral_timeMean hP hirr hρ G hX
@@ -282,8 +282,8 @@ theorem ratio_variance (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr : P.IsIrred
   refine ⟨?_, hright⟩
   have hI : I = weightedMean π' F / weightedMean π' G := weightedMean_ratio hπ' f
   have hleft := External.HansenHurwitzMadow1953.tendsto_variance_ratio hmeasF hmeasG hc
-    (fun N hN ↦ le_timeMean hcG X hN) (fun N ↦ memLp_timeMean hX.1 F N 4)
-    (fun N ↦ memLp_timeMean hX.1 G N 4) (a := weightedMean π' F) (b := weightedMean π' G)
+    (fun N hN ↦ le_timeMean hcG X hN) (fun N ↦ memLp_timeMean hX.measurable F N 4)
+    (fun N ↦ memLp_timeMean hX.measurable G N 4) (a := weightedMean π' F) (b := weightedMean π' G)
     (C := C₁ + C₂)
     (fun N hN ↦ by
       rw [← sum_mul_normalize]
@@ -444,11 +444,11 @@ private theorem exists_integral_sq_blockCovariance_le (hP : P ∈ Matrix.rowStoc
     ring
   have hint1 (F : S → ℝ) (i : ℕ) :
       Integrable (fun ω ↦ (blockMean (fun t ω ↦ F (X t ω)) K i ω - ∑ s, F s * ρ s) ^ 4) Pr :=
-    (memLp_of_path hX.1 (n := (i + 1) * K) (fun ω ω' h ↦ by
+    (memLp_of_path hX.measurable (n := (i + 1) * K) (fun ω ω' h ↦ by
       rw [blockMean_congr F (Nat.lt_succ_self i) h]) 1).integrable le_rfl
   have hint2 (F : S → ℝ) :
       Integrable (fun ω ↦ (timeMean (fun t ω ↦ F (X t ω)) (L * K) ω - ∑ s, F s * ρ s) ^ 4) Pr :=
-    (memLp_of_path hX.1 (n := L * K) (fun ω ω' h ↦ by
+    (memLp_of_path hX.measurable (n := L * K) (fun ω ω' h ↦ by
       rw [timeMean_congr F le_rfl h]) 1).integrable le_rfl
   have hint (F : S → ℝ) (i : ℕ) : Integrable (p F i) Pr := (hint1 F i).add (hint2 F)
   have hpint {F : S → ℝ} {C : ℝ} (hC : 0 ≤ C)
@@ -458,7 +458,7 @@ private theorem exists_integral_sq_blockCovariance_le (hP : P ∈ Matrix.rowStoc
       (i : ℕ) : ∫ ω, p F i ω ∂Pr ≤ 2 * C / K ^ 2 := by
     have h1 : ∫ ω, (blockMean (fun t ω ↦ F (X t ω)) K i ω - ∑ s, F s * ρ s) ^ 4 ∂Pr ≤ C / K ^ 2 :=
       h Ω Pr (fun s ↦ Pr.real {ω | X (i * K) ω = s}) (fun t ↦ X (i * K + t))
-        (MarkovChain.IsMarkovChain.shift hP hX (i * K)) K hK
+        (isMarkovChain_iff.2 ⟨fun _ ↦ measureReal_nonneg, hX.toMarkovChain.shift hP (i * K)⟩) K hK
     have h2 := h Ω Pr μ X hX (L * K) hN
     have h3 : C / ((L * K : ℕ) : ℝ) ^ 2 ≤ C / K ^ 2 := by
       gcongr
@@ -583,16 +583,16 @@ theorem ratio_variance_estimate (hP : P ∈ Matrix.rowStochastic ℝ S)
     rw [timeMean_congr F le_rfl h, hcZ h]
   have hU (F G : S → ℝ) (K : ℕ) : MemLp (fun ω ↦
       (L * K : ℝ) * blockCovariance (fun t ω ↦ F (X t ω)) (fun t ω ↦ G (X t ω)) K L ω) 2 Pr :=
-    memLp_of_path hX.1 (n := L * K) (fun ω ω' h ↦ by rw [blockCovariance_congr F G h]) 2
+    memLp_of_path hX.measurable (n := L * K) (fun ω ω' h ↦ by rw [blockCovariance_congr F G h]) 2
   have hW₁ (K : ℕ) : MemLp (fun ω ↦ 1 / timeMean Z (L * K) ω ^ 2 - 1 / b ^ 2) 2 Pr :=
-    memLp_of_path hX.1 (n := L * K) (fun ω ω' h ↦ by rw [hcZ h]) 2
+    memLp_of_path hX.measurable (n := L * K) (fun ω ω' h ↦ by rw [hcZ h]) 2
   have hW₂ (K : ℕ) : MemLp (fun ω ↦ -2 * δ K ω / timeMean Z (L * K) ω ^ 2) 2 Pr :=
-    memLp_of_path hX.1 (n := L * K) (fun ω ω' h ↦ by rw [hcZ h, hcδ h]) 2
+    memLp_of_path hX.measurable (n := L * K) (fun ω ω' h ↦ by rw [hcZ h, hcδ h]) 2
   have hW₃ (K : ℕ) : MemLp (fun ω ↦ δ K ω ^ 2 / timeMean Z (L * K) ω ^ 2) 2 Pr :=
-    memLp_of_path hX.1 (n := L * K) (fun ω ω' h ↦ by rw [hcZ h, hcδ h]) 2
-  have hδm (K : ℕ) : MemLp (δ K) 2 Pr := memLp_of_path hX.1 (n := L * K) (fun ω ω' ↦ hcδ) 2
+    memLp_of_path hX.measurable (n := L * K) (fun ω ω' h ↦ by rw [hcZ h, hcδ h]) 2
+  have hδm (K : ℕ) : MemLp (δ K) 2 Pr := memLp_of_path hX.measurable (n := L * K) (fun ω ω' ↦ hcδ) 2
   have hZm (K : ℕ) : MemLp (fun ω ↦ timeMean Z (L * K) ω - b) 2 Pr :=
-    memLp_of_path hX.1 (n := L * K) (fun ω ω' h ↦ by rw [hcZ h]) 2
+    memLp_of_path hX.measurable (n := L * K) (fun ω ω' h ↦ by rw [hcZ h]) 2
   -- the three remainders tend to zero in the mean
   have hR₁ : Tendsto (fun K : ℕ ↦ ∫ ω, (L * K : ℝ) * blockCovariance D D K L ω *
       (1 / timeMean Z (L * K) ω ^ 2 - 1 / b ^ 2) ∂Pr) atTop (𝓝 0) := by
@@ -644,14 +644,14 @@ theorem ratio_variance_estimate (hP : P ∈ Matrix.rowStochastic ℝ S)
       exact h
     refine tendsto_nhds_unique (((hcov.comp hLK).div ((hEZ.comp hLK).pow 2)
       (pow_ne_zero 2 hb.ne')).congr fun K ↦ ?_) (h2.comp hLK)
-    have hY2 : MemLp (timeMean Y (L * K)) 2 Pr := memLp_timeMean hX.1 F (L * K) 2
-    have hZ2 : MemLp (timeMean Z (L * K)) 2 Pr := memLp_timeMean hX.1 G (L * K) 2
+    have hY2 : MemLp (timeMean Y (L * K)) 2 Pr := memLp_timeMean hX.measurable F (L * K) 2
+    have hZ2 : MemLp (timeMean Z (L * K)) 2 Pr := memLp_timeMean hX.measurable G (L * K) 2
     have h3 : timeMean D (L * K) = fun ω ↦ timeMean Y (L * K) ω - I * timeMean Z (L * K) ω :=
       funext fun ω ↦ (timeMean_sub_mul π π' f I X (L * K) ω).symm
     have h4 : cov[timeMean D (L * K), timeMean D (L * K); Pr] = Var[timeMean Y (L * K); Pr] -
         2 * I * cov[timeMean Y (L * K), timeMean Z (L * K); Pr] +
           I ^ 2 * Var[timeMean Z (L * K); Pr] := by
-      rw [covariance_self (measurable_timeMean hX.1 g (L * K)).aemeasurable, h3,
+      rw [covariance_self (measurable_timeMean hX.measurable g (L * K)).aemeasurable, h3,
         variance_fun_sub hY2 (hZ2.const_mul I), variance_const_mul, covariance_const_mul_right]
       ring
     simp only [Pi.div_apply, Function.comp_apply]

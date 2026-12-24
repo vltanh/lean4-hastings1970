@@ -28,7 +28,7 @@ proofs; this module imports only Mathlib.
   that the elements are nonnegative and that for all states `i` and `j` there is a path of one or
   more transitions of positive probability from `i` to `j` (p. 99). `IsMarkovChain Pr μ P X` says
   that the process `X` on the probability space with measure `Pr` is a chain with transition matrix
-  `P` and initial distribution `μ`.
+  `P` and initial distribution `μ`, given by nonnegative weights.
 * `testRatio π Q i j` is `(π_j q_ji) / (π_i q_ij)`. For real numbers Lean has `x / 0 = 0`. In
   equation (6) a ratio with a zero denominator is infinite, so `α_ij` is defined separately, as `0`,
   when `q_ji = 0`; and the test ratio is used only when `q_ij > 0`, for the moves that can be
@@ -51,9 +51,9 @@ proofs; this module imports only Mathlib.
 
 ## The theorems
 
-* `equation6`, `hastings_method` (pp. 99-100): the transition matrix of (5) and (6) satisfies the
-  reversibility condition, so it has the stationary distribution `π`, the only one if it is
-  irreducible.
+* `equation6`, `hastings_method` (pp. 99-100): the matrix of (5) and (6) satisfies the balance
+  identity (4) for any symmetric `s_ij`. When `0 ≤ α_ij ≤ 1` it is the transition matrix of a
+  reversible chain with the stationary distribution `π`, the only one if it is irreducible.
 * `metropolis_choice`, `barker_choice` (p. 100): the two choices of `s_ij`, with the acceptance
   probabilities `min(1, r)` and `r / (1 + r)`, `r` the test ratio.
 * `estimate` (p. 98): the mean of `f(X(t))` is asymptotically normal and tends to `E_π(f)` in mean
@@ -114,13 +114,18 @@ noncomputable def metropolisS (π : S → ℝ) (Q : Matrix S S ℝ) (i j : S) : 
 def barkerS (_ _ : S) : ℝ := 1
 
 /-- The process `X` on the probability space `(Ω, Pr)` is a Markov chain with initial distribution
-`μ` and transition matrix `P`: it follows the path `x_0, …, x_N` with probability `μ(x_0) p(x_0,
-x_1) ⋯ p(x_{N-1}, x_N)`. -/
-def IsMarkovChain {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace S] (Pr : Measure Ω)
-    (μ : S → ℝ) (P : Matrix S S ℝ) (X : ℕ → Ω → S) : Prop :=
-  (∀ t, Measurable (X t)) ∧
-    ∀ (N : ℕ) (x : Fin (N + 1) → S), Pr {ω | ∀ t : Fin (N + 1), X t ω = x t} =
-      ENNReal.ofReal (μ (x 0) * ∏ t : Fin N, P (x t.castSucc) (x t.succ))
+`μ` and transition matrix `P`: the weights `μ(i)` are nonnegative, and `X` follows the path `x_0, …,
+x_N` with probability `μ(x_0) p(x_0, x_1) ⋯ p(x_{N-1}, x_N)`. For `N = 0` this says that `X(0) = i`
+has probability `μ(i)`, so the weights add up to one. -/
+structure IsMarkovChain {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace S] (Pr : Measure Ω)
+    (μ : S → ℝ) (P : Matrix S S ℝ) (X : ℕ → Ω → S) : Prop where
+  /-- The weights of the initial distribution are nonnegative. -/
+  nonneg : ∀ i, 0 ≤ μ i
+  /-- The states `X(t)` are random variables. -/
+  measurable : ∀ t, Measurable (X t)
+  /-- The probability of a path is `μ(x_0) p(x_0, x_1) ⋯ p(x_{N-1}, x_N)`. -/
+  path : ∀ (N : ℕ) (x : Fin (N + 1) → S), Pr {ω | ∀ t : Fin (N + 1), X t ω = x t} =
+    ENNReal.ofReal (μ (x 0) * ∏ t : Fin N, P (x t.castSucc) (x t.succ))
 
 end Finite
 
@@ -170,7 +175,7 @@ noncomputable def acceptedMoves (μ : Measure X) [SFinite μ] (q α : X → X �
 
 /-- Equation (6) for densities: `α(x, x') = s(x, x') / (1 + {π(x) q(x, x')} / {π(x') q(x', x)})`.
 When both products are zero, `0 / 0 = 0` and `α = s`; such a move is never proposed, or starts from
-a state of density zero. -/
+a state of density zero. When both are infinite, `∞ / ∞ = 0` and `α = s` as well. -/
 noncomputable def densityAcceptance (p : X → ℝ≥0∞) (q s : X → X → ℝ≥0∞) (x x' : X) : ℝ≥0∞ :=
   s x x' / (1 + (p x * q x x') / (p x' * q x' x))
 
@@ -257,8 +262,9 @@ section Finite
 variable {S : Type*} [Fintype S] [DecidableEq S]
 
 /-- **Equation (6)** (pp. 99-100). For a distribution `π` with `π_i > 0`, any transition matrix `Q`
-and any symmetric `s_ij`, the matrix `P` of (5) and (6) satisfies the reversibility condition (4),
-`π_i p_ij = π_j p_ji`. -/
+and any symmetric `s_ij`, the matrix `P` of (5) and (6) satisfies the balance identity (4),
+`π_i p_ij = π_j p_ji`. It is a transition matrix when `0 ≤ α_ij ≤ 1` (`hastings_method`); for other
+`s_ij` it can have negative elements. -/
 theorem equation6 {π : S → ℝ} (hπ : ∀ i, 0 < π i) {Q : Matrix S S ℝ}
     (hQ : Q ∈ Matrix.rowStochastic ℝ S) {s : S → S → ℝ} (hs : ∀ i j, s i j = s j i) (i j : S) :
     π i * transitionMatrix Q (acceptance π Q s) i j =
@@ -366,15 +372,17 @@ theorem completeKernel_count {Q : Matrix S S ℝ} (hQ : Q ∈ Matrix.rowStochast
 end Finite
 
 /-- **The method with densities** (pp. 100-101). For the distribution with density `p`, proposals
-with density `q(x, ·)` and a symmetric `s(x, x')` with `α(x, x') ≤ 1`, the process that moves from
-`x` to `x'` with probability element `q(x, x') α(x, x') dμ(x')`, and stays at `x` otherwise, is a
-Markov process that satisfies the reversibility condition, so the distribution is stationary for it.
--/
+with density `q(x, ·)` and a symmetric `s(x, x')` with `α(x, x') ≤ 1` for every `x` and almost every
+`x'`, the process that moves from `x` to `x'` with probability element `q(x, x') α(x, x') dμ(x')`,
+and stays at `x` otherwise, is a Markov process that satisfies the reversibility condition, so the
+distribution is stationary for it. The measure `μ` is σ-finite. The density `p` is finite almost
+everywhere, as every probability density is, and both densities may be infinite on sets of measure
+zero. -/
 theorem density_method {X : Type*} [MeasurableSpace X] {μ : Measure X} [SigmaFinite μ]
-    {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ x, p x ≠ ∞)
-    {q s : X → X → ℝ≥0∞} (hq : Measurable (Function.uncurry q)) (hq' : ∀ x x', q x x' ≠ ∞)
+    {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ᵐ x ∂μ, p x ≠ ∞)
+    {q s : X → X → ℝ≥0∞} (hq : Measurable (Function.uncurry q))
     (hq1 : ∀ x, ∫⁻ x', q x x' ∂μ = 1) (hs : Measurable (Function.uncurry s))
-    (hsymm : ∀ x x', s x x' = s x' x) (hα : ∀ x x', densityAcceptance p q s x x' ≤ 1) :
+    (hsymm : ∀ x x', s x x' = s x' x) (hα : ∀ x, ∀ᵐ x' ∂μ, densityAcceptance p q s x x' ≤ 1) :
     let P := completeKernel (acceptedMoves μ q (densityAcceptance p q s))
     IsMarkovKernel P ∧ P.IsReversible (μ.withDensity p) ∧ P.Invariant (μ.withDensity p) := by
   sorry

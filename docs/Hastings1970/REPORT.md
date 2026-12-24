@@ -42,8 +42,8 @@ of the examples.
 
 | Result | Where the paper uses it | Source | Theorem in `External/` | Argument |
 | --- | --- | --- | --- | --- |
-| The mean of `f(X(t))` along a finite irreducible chain is asymptotically normal | p. 98 | Chung 1960, p. 99 | [`External.Chung1960.tendstoInDistribution_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L50) | the Poisson equation writes the sum as a martingale and a bounded term; the characteristic function of the martingale, step by step (package `MarkovChains`) |
-| It tends to `E_π(f)` in mean square | p. 98 | Chung 1960, p. 99 | [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L83) | the same decomposition, and the orthogonality of the increments |
+| The mean of `f(X(t))` along a finite irreducible chain is asymptotically normal | p. 98 | Chung 1960, p. 99 | [`External.Chung1960.tendstoInDistribution_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L57) | the Poisson equation writes the sum as a martingale and a bounded term; the characteristic function of the martingale, step by step (package `MarkovChains`) |
+| It tends to `E_π(f)` in mean square | p. 98 | Chung 1960, p. 99 | [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L91) | the same decomposition, and the orthogonality of the increments |
 | `var(Ȳ) = (σ²/N) ∑_{\|j\|<N} (1 - \|j\|/N) ρ_j` for a stationary process | p. 98 | Bartlett 1966, p. 284 | [`External.Bartlett1966.variance_timeMean`](../../Hastings1970/External/Bartlett1966/MeanVariance.lean#L111) | counting the pairs of times at each lag |
 | `var(Ȳ) ≃ 2π g(0) / N`, `g` the spectral density function | p. 99 | Bartlett 1966, p. 284 | [`External.Bartlett1966.tendsto_variance_timeMean`](../../Hastings1970/External/Bartlett1966/MeanVariance.lean#L233), [`External.Bartlett1966.exists_isSpectralDensity`](../../Hastings1970/External/Bartlett1966/MeanVariance.lean#L310) | the Fejér kernel is an approximate identity at frequency zero; the series of cosines for absolutely summable correlations |
 | Estimate (1) of `var(Ȳ)` when the correlations are negligible from the lag `j₀` on | p. 99 | Hannan 1957, after Jowett 1955 | [`External.Hannan1957.integral_varianceEstimate`](../../Hastings1970/External/Hannan1957/VarianceEstimate.lean#L143), [`External.Hannan1957.integral_varianceEstimate_eq`](../../Hastings1970/External/Hannan1957/VarianceEstimate.lean#L81) | the mean of each term; the second theorem gives the bias when the correlations do not vanish |
@@ -64,17 +64,17 @@ angle, and it ends with probability one.
 
 | Fact | Where | In the formalization |
 | --- | --- | --- |
-| An irreducible transition matrix has one stationary distribution | p. 98 | [`unique_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L88), from the package `MarkovChains` |
+| An irreducible transition matrix has one stationary distribution | p. 98 | [`unique_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L108), from the package `MarkovChains` |
 | The invariant measure on the orthogonal and the unitary groups exists and is unique | p. 105 | Mathlib's Haar measure; [`Hastings1970.Basic.MeasureTheory.UnitaryGroup`](../../Hastings1970/Basic/MeasureTheory/UnitaryGroup.lean) has the topology of the groups |
 | The averages along a chain on the orthogonal group converge | p. 106 | [`tendsto_meanSquare_leftWalk`](../../Hastings1970/Basic/Probability/GroupWalk.lean#L611), for a random walk on any compact group whose steps generate it: the mean ergodic theorem for the averages of the transition operator on continuous functions |
-| The sum of squares about the mean of a normal sample has the chi-squared distribution on `L - 1` degrees of freedom | p. 99 | [`blockVariance_chiSquared`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L436), by an orthogonal transformation |
+| The sum of squares about the mean of a normal sample has the chi-squared distribution on `L - 1` degrees of freedom | p. 99 | [`blockVariance_chiSquared`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L435), by an orthogonal transformation |
 
 ### Does the paper use each cited result correctly?
 
 | Cited result | Where | Verdict |
 | --- | --- | --- |
 | Chung 1960 | p. 98 | correct: both facts hold for every finite irreducible chain, periodic ones included, and every initial distribution. The limit may be degenerate, as for a constant `f` |
-| Bartlett 1966 | pp. 98–99 | correct for a stationary process. The step from the chain to a stationary process fails for periodic chains (E1), but the variance of the limit does not depend on the initial distribution for any irreducible chain ([`asymptotic_variance_initial`](../../Hastings1970/DependentSamples/Formulation.lean#L311)) |
+| Bartlett 1966 | pp. 98–99 | correct for a stationary process. The step from the chain to a stationary process fails for periodic chains (E1), but the variance of the limit does not depend on the initial distribution for any irreducible chain ([`asymptotic_variance_initial`](../../Hastings1970/DependentSamples/Formulation.lean#L327)) |
 | Hannan 1957 | p. 99 | correct: when the correlations vanish from the lag `j₀` on, the mean of (1) is `var(Ȳ)` |
 | Handscomb 1962 | p. 101 | correct as described: `πP = π` without reversibility |
 | Hansen, Hurwitz and Madow 1953 | p. 103 | correct, as a limit for large `N` |
@@ -88,21 +88,21 @@ The other citations give context: applications, reviews, and work that uses or e
 "In order to estimate the variance of `Î`, we observe that the process `X(t)` is asymptotically
 stationary and hence so is the process `Y(t) = f{X(t)}`." The chain is only assumed irreducible. The
 chain on two states that changes its state at every step is irreducible, and from a fixed initial state
-the distribution of `X(t)` has no limit ([`not_asymptotically_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L231)). The method of the paper
+the distribution of `X(t)` has no limit ([`not_asymptotically_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L246)). The method of the paper
 produces this chain: with `π_0 = π_1 = 1/2`, `q_01 = q_10 = 1` and Metropolis's choice, every move is
 accepted. The random interchanges of p. 107 also have period two, since each changes the parity of the
 permutation.
 
-The claim holds for aperiodic chains ([`asymptotically_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L138)), and for every irreducible chain in
-the sense of averages over time ([`asymptotically_stationary_mean`](../../Hastings1970/DependentSamples/Formulation.lean#L199)). The conclusion that the paper draws
+The claim holds for aperiodic chains ([`asymptotically_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L152)), and for every irreducible chain in
+the sense of averages over time ([`asymptotically_stationary_mean`](../../Hastings1970/DependentSamples/Formulation.lean#L214)). The conclusion that the paper draws
 is true for every irreducible chain: the limit of `N var(Î)` exists and does not depend on the initial
-distribution ([`asymptotic_variance_initial`](../../Hastings1970/DependentSamples/Formulation.lean#L311)).
+distribution ([`asymptotic_variance_initial`](../../Hastings1970/DependentSamples/Formulation.lean#L327)).
 
 ### E2. Section 2.2, p. 99: the ratio in equation (6)
 
 `Q` is the transition matrix of an arbitrary chain, so `q_ji` may be zero while `q_ij > 0`. Then the
 ratio `(π_i q_ij) / (π_j q_ji)` in (6) is not defined. Reading it as infinite gives `α_ij = 0`: a move
-that cannot be reversed is never accepted. With this reading (6) satisfies the reversibility condition
+that cannot be reversed is never accepted. With this reading `P` satisfies the balance identity (4)
 for every `Q` ([`equation6`](../../Hastings1970/DependentSamples/TransitionMatrix.lean#L77)), and the formalization defines [`acceptance`](../../palomar/Hastings1970/Challenge.lean#L98) so.
 
 ### E3. Section 3, pp. 105–106: the average that `Ĵ` estimates when `|H| = 1`
@@ -181,7 +181,7 @@ its standard deviations of these means.
 | Where | Missing hypothesis | Counterexample without it | In the formalization |
 | --- | --- | --- | --- |
 | p. 97, `Ĵ₂` | `q(x) > 0` wherever `f(x) p(x) ≠ 0` | `q` concentrated where `f = 0`: the estimate is `0` | [`importance_sampling`](../../Hastings1970/Introduction.lean#L154) |
-| p. 98, asymptotic stationarity | the chain is aperiodic | the chain of two states that always changes (E1) | [`asymptotically_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L138) |
+| p. 98, asymptotic stationarity | the chain is aperiodic | the chain of two states that always changes (E1) | [`asymptotically_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L152) |
 | p. 104, errors in the factors | `1 + y_i ≥ 0`, and `p_i (1 + y_i)` is a density | implied by "sampling from some distribution" (p. 104) | [`factor_errors`](../../Hastings1970/DependentSamples/AssessmentOfError.lean#L24) |
 | pp. 105–107, the walks by rotations and by interchanges | `m ≥ 2` | `m = 1` and `H = (-1)`: there is no pair `i ≠ j` to select | [`exists_eq_prod_signedRotation`](../../Hastings1970/OrthogonalMatrices/Rotations.lean#L314), [`orthogonal_estimate`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1025), [`unitary_estimate`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1156), [`permutation_estimate`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1169) and the others on these walks |
 | p. 107, groups | the distribution of `h` is unchanged by `h ↦ h⁻¹` | the group of three elements (E7) | [`group_method`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L738), [`marginal_method`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L772) |
@@ -196,8 +196,9 @@ densities). These claims need less of it, and the library's statements leave it 
 | Metropolis's and Barker's choices depend only on the test ratio, p. 100 | `Q` is a transition matrix | [`acceptance_testRatio`](../../Hastings1970/DependentSamples/TransitionMatrix.lean#L373) |
 | `P` depends on `π` only up to a constant factor, p. 98 | `π_i > 0` | [`transitionMatrix_smul`](../../Hastings1970/DependentSamples/TransitionMatrix.lean#L499) |
 | `π P_1 ⋯ P_d = π`, p. 102 | the `P_k` are transition matrices | [`product_stationary`](../../Hastings1970/DependentSamples/Multidimensional.lean#L29) |
-| The process observed at the times `0, d, …`, p. 102 | a normalized initial distribution | [`observed_process`](../../Hastings1970/DependentSamples/Multidimensional.lean#L184) |
+| The process observed at the times `0, d, …`, p. 102 | a normalized initial distribution | [`observed_process`](../../Hastings1970/DependentSamples/Multidimensional.lean#L188) |
 | The identity for `E_π(f)`, and a denominator replaced by `1`, p. 103 | `π_i > 0`; only `π'_i > 0` is used | [`weightedMean_ratio`](../../Hastings1970/DependentSamples/ImportanceSampling.lean#L45), [`denominator_one`](../../Hastings1970/DependentSamples/ImportanceSampling.lean#L194) |
+| The method with densities, pp. 100–101 | the target density is normalized; it has to be finite almost everywhere | [`density_method`](../../Hastings1970/DependentSamples/GeneralStates.lean#L147) |
 | Example 3, p. 102 | the density is normalized | [`example3`](../../Hastings1970/DependentSamples/OrderedDomain.lean#L374) |
 | `E'_ij(θ)` is orthogonal with determinant `±1`, p. 106 | the row that is multiplied by `±1` is `i` or `j` | [`signedRotation_mem`](../../Hastings1970/OrthogonalMatrices/Rotations.lean#L108) |
 | Importance sampling with independent samples, p. 97 | `q ≥ 0` where `f p = 0` | [`importance_sampling`](../../Hastings1970/Introduction.lean#L154) |
@@ -205,32 +206,45 @@ densities). These claims need less of it, and the library's statements leave it 
 ## 6. How the formalization reads the paper
 
 - **Chains.** The states are any finite type, for the states `0, 1, …, S`. Example 1, whose states are
-  `0, 1, 2, …`, is stated with a kernel on the natural numbers. A process is a Markov chain when each path has the product
-  of the initial probability and the transition probabilities ([`IsMarkovChain`](../../palomar/Hastings1970/Challenge.lean#L119)); [`transition_probability`](../../Hastings1970/DependentSamples/Formulation.lean#L49)
-  gives the conditional probabilities of the paper. The times of the estimates are `1, …, N`.
+  `0, 1, 2, …`, is stated with a kernel on the natural numbers. A process is a Markov chain when the
+  weights of its initial distribution are nonnegative and each path has the product
+  of the initial probability and the transition probabilities ([`IsMarkovChain`](../../palomar/Hastings1970/Challenge.lean#L120)); [`transition_probability`](../../Hastings1970/DependentSamples/Formulation.lean#L68)
+  gives the conditional probabilities of the paper. The weights are then the probabilities of the states
+  at time `0` ([`IsMarkovChain.measureReal_zero`](../../Hastings1970/DependentSamples/Formulation.lean#L28)) and add up to one ([`IsMarkovChain.sum_eq_one`](../../Hastings1970/DependentSamples/Formulation.lean#L61)). The times of the estimates are `1, …, N`.
 - **Asymptotic statements.** "Asymptotically normally distributed" is convergence in distribution of
   `√N (Î - I)` to a normal law with a variance `v ≥ 0`, which is the limit of `N var(Î)`. An approximate
   equality of variances, `≃`, is the equality of the limits of `N` times both sides.
 - **The estimates of variances.** That `s²_Ȳ` and `s_ȲZ̄` estimate `var(Ȳ)` and `cov(Ȳ, Z̄)` means that,
   for a fixed number `L ≥ 2` of blocks and `K → ∞`, `N` times the mean of the estimate has the limit of `N`
-  times the variance or the covariance. It is stated for stationary processes ([`equation2`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L582), [`equation3`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L513)),
-  and for the chain from any initial distribution ([`chain_blockCovariance`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L327)). That `s²_Ȳ` has "the
+  times the variance or the covariance. It is stated for stationary processes ([`equation2`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L581), [`equation3`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L512)),
+  and for the chain from any initial distribution ([`chain_blockCovariance`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L326)). That `s²_Ȳ` has "the
   stability of a chi-squared distribution on `L - 1` degrees of freedom" is the convergence in
   distribution of `(L - 1) s²_Ȳ / (v / N)` to it, `v > 0` the limit of `N var(Ȳ)`
-  ([`blockVariance_chiSquared`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L436)).
+  ([`blockVariance_chiSquared`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L435)).
 - **Spectral density.** `g` is an even integrable function on `[-π, π]` with the autocovariances
   `γ_j = ∫_{-π}^{π} cos(jω) g(ω) dω`, and it is continuous at zero where `var(Ȳ) ≃ 2π g(0) / N` is stated.
-  It exists for an aperiodic chain ([`chain_spectral`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L292)); a periodic one need not have it.
+  It exists for an aperiodic chain ([`chain_spectral`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L291)); a periodic one need not have it.
 - **General sample spaces.** The paper passes from a computer's finite set of values to densities by
   cells `δμ(x)` that cancel in the ratio ([`ratio_cells`](../../Hastings1970/DependentSamples/GeneralStates.lean#L24)). The formal statements are for a σ-finite
-  measure `μ` and Markov kernels ([`density_method`](../../Hastings1970/DependentSamples/GeneralStates.lean#L144)), and [`completeKernel_count`](../../Hastings1970/DependentSamples/GeneralStates.lean#L223) says that on a finite set
-  with the counting measure the kernel has the transition probabilities (5).
+  measure `μ` and Markov kernels ([`density_method`](../../Hastings1970/DependentSamples/GeneralStates.lean#L147)), and [`completeKernel_count`](../../Hastings1970/DependentSamples/GeneralStates.lean#L241) says that on a finite set
+  with the counting measure the kernel has the transition probabilities (5). A density is a function with
+  values in `[0, ∞]`. The target density is finite almost everywhere, as every probability density is,
+  and the target and the proposal densities may be infinite on sets of measure zero. The acceptance
+  probability `α(x, x')` is at most `1` for every `x` and almost every `x'`, as the paper asks of `α_ij`;
+  this holds for Metropolis's and Barker's choices, whatever the densities. The moves of
+  one co-ordinate (Example 3) and the method on groups are stated for densities that are finite at every
+  point.
+- **The balance identity and the chain.** For any symmetric `s_ij` the matrix `P` of (5) and (6) satisfies
+  `π_i p_ij = π_j p_ji` ([`equation6`](../../Hastings1970/DependentSamples/TransitionMatrix.lean#L77)). It is a transition matrix, and `π` its stationary
+  distribution, when the `α_ij` are probabilities ([`hastings_method`](../../Hastings1970/DependentSamples/TransitionMatrix.lean#L93)), as the paper asks of
+  `s_ij`. With two equally probable states, proposals that always change state and `s_ij = 3`, (6) gives
+  `α_01 = 3/2`, and `P` has the element `-1/2`.
 - **Example 3.** The domain is `0 ≤ x_1 ≤ … ≤ x_d`, and the proposals for each co-ordinate are the
   uniform distributions of the paper. Points where an interval of proposals has length zero have
   probability zero.
 - **Rotations.** The orthogonal group is Mathlib's `Matrix.unitaryGroup` over `ℝ`, `{dH}` its invariant
   probability measure. `E_ij(θ)` with a pair `(i, j)` selected at random and `θ` uniform on `[0, 2π]` is a
-  random element of the group ([`rotationLaw`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L226), [`signedRotationLaw`](../../palomar/Hastings1970/Challenge.lean#L224), [`phasedRotationLaw`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L231)).
+  random element of the group ([`rotationLaw`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L226), [`signedRotationLaw`](../../palomar/Hastings1970/Challenge.lean#L229), [`phasedRotationLaw`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L231)).
 - **Moves that are always accepted.** With the invariant measure as the target, [`always_accepted`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L711) has the
   acceptance and the stationarity for any distribution of the factor, and the reversibility condition when
   this distribution is unchanged by inversion, as it is for the rotations of the paper.
@@ -258,7 +272,7 @@ reason is a step of the paper that is not justified, or that has no meaning for 
 
 | Result | The paper's argument | The formal proof | Reason |
 | --- | --- | --- | --- |
-| The method with densities, pp. 100–101: [`density_method`](../../Hastings1970/DependentSamples/GeneralStates.lean#L144) | the densities may be used for the probabilities, because the cells `δμ` of a discrete approximation cancel in the ratio, "ignoring the underlying approximation" | the cancellation is proved ([`ratio_cells`](../../Hastings1970/DependentSamples/GeneralStates.lean#L24)). The reversibility condition is proved for the continuous distributions, as the symmetry of `p(x) q(x, x') α(x, x')` and an exchange of the order of integration | the error of the approximation is not bounded, so the argument has a gap. Moreover, a process that keeps its state with positive probability has no transition density `p(x, x')` with respect to a continuous `μ` |
+| The method with densities, pp. 100–101: [`density_method`](../../Hastings1970/DependentSamples/GeneralStates.lean#L147) | the densities may be used for the probabilities, because the cells `δμ` of a discrete approximation cancel in the ratio, "ignoring the underlying approximation" | the cancellation is proved ([`ratio_cells`](../../Hastings1970/DependentSamples/GeneralStates.lean#L24)). The reversibility condition is proved for the continuous distributions, as the symmetry of `p(x) q(x, x') α(x, x')` and an exchange of the order of integration | the error of the approximation is not bounded, so the argument has a gap. Moreover, a process that keeps its state with positive probability has no transition density `p(x, x')` with respect to a continuous `μ` |
 | Example 3, p. 102: [`example3`](../../Hastings1970/DependentSamples/OrderedDomain.lean#L374) | the test ratios of Metropolis's method with densities | the reversibility condition for the moves of one co-ordinate, by the same symmetry, integrated over the other co-ordinates | a move of one co-ordinate has no density with respect to the volume of the whole space |
 | The averages over the orthogonal and the unitary groups, pp. 105–107: [`orthogonal_estimate`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1025), [`special_estimate`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1102), [`unitary_estimate`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1156), [`frame_estimate`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1311) | the invariance of `{dH}`, the factorization, and the theorem of Section 2.1 | the invariance and the factorization as in the paper; the convergence of the averages from [`tendsto_meanSquare_leftWalk`](../../Hastings1970/Basic/Probability/GroupWalk.lean#L611), for random walks on compact groups | the theorem of Section 2.1 is for a finite set of states |
 
@@ -266,7 +280,7 @@ These statements differ from the printed ones:
 
 | Result | Difference | Why |
 | --- | --- | --- |
-| [`asymptotically_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L138), [`chain_spectral`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L292) | the chain is aperiodic | E1; a periodic chain need not have a spectral density function |
+| [`asymptotically_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L152), [`chain_spectral`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L291) | the chain is aperiodic | E1; a periodic chain need not have a spectral density function |
 | [`equation6`](../../Hastings1970/DependentSamples/TransitionMatrix.lean#L77) | `α_ij = 0` when `q_ji = 0` | E2 |
 | [`special_estimate`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1102) | the average is over the matrices with determinant `1` | E3 |
 | [`error_bound`](../../Hastings1970/OrthogonalMatrices/Stability.lean#L129) | the solution of the difference equation, for the printed bound | E4 |
@@ -276,8 +290,8 @@ These statements differ from the printed ones:
 | [`exists_eq_prod_signedRotation`](../../Hastings1970/OrthogonalMatrices/Rotations.lean#L314) and the theorems on the walks | `m ≥ 2` | Section 4 |
 | [`orthogonal_irreducible`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1008), [`unitary_irreducible`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1142) | nonempty open sets take the place of the second state in the condition of p. 99 | the angles have a continuous distribution, so a single matrix is reached with probability zero |
 | [`orthogonal_estimate`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1025), [`special_estimate`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1102), [`unitary_estimate`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1156), [`frame_estimate`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1311) | `f` is continuous | the paper puts no condition on `f`; the convergence in mean square is proved for continuous functions |
-| [`example1`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L268) | Metropolis's choice of `s_ij` | the paper gives `Q` and the ratios, and does not name the choice |
-| [`independent_observations`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L373) | `1/√1000` is between `0.0316` and `0.0317` | E8 |
+| [`example1`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L266) | Metropolis's choice of `s_ij` | the paper gives `Q` and the ratios, and does not name the choice |
+| [`independent_observations`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L371) | `1/√1000` is between `0.0316` and `0.0317` | E8 |
 | [`realization_density`](../../Hastings1970/DependentSamples/AssessmentOfError.lean#L60) | the realization `x_0, …, x_N` has dimension `(N + 1)d` | the paper has "a single realization of length `N`" and the dimension `Nd` |
 | [`gammaOrderDensity`](../../Hastings1970/DependentSamples/OrderedDomain.lean#L405), [`ratio_variance`](../../Hastings1970/DependentSamples/ImportanceSampling.lean#L239), [`ratio_variance_estimate`](../../Hastings1970/DependentSamples/ImportanceSampling.lean#L535), [`step_error`](../../Hastings1970/OrthogonalMatrices/Stability.lean#L87), [`phasedRotation_mem`](../../Hastings1970/OrthogonalMatrices/Rotations.lean#L497) | the misprints of E8 are corrected | E8 |
 
@@ -286,8 +300,8 @@ supplies for the longer ones are these:
 
 | Claim | Argument |
 | --- | --- |
-| The estimate (2) is stable as a chi-squared variable, p. 99: [`blockVariance_chiSquared`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L436) | the means of the blocks are jointly asymptotically normal and independent; an orthogonal transformation takes the deviations from their mean to `L - 1` coordinates |
-| Averages over all times, p. 102: [`all_times`](../../Hastings1970/DependentSamples/Multidimensional.lean#L394) | the pairs of the time modulo `d` and the state form an irreducible chain, periodic for `d ≥ 2`, to which the theorem of Section 2.1 applies |
+| The estimate (2) is stable as a chi-squared variable, p. 99: [`blockVariance_chiSquared`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L435) | the means of the blocks are jointly asymptotically normal and independent; an orthogonal transformation takes the deviations from their mean to `L - 1` coordinates |
+| Averages over all times, p. 102: [`all_times`](../../Hastings1970/DependentSamples/Multidimensional.lean#L398) | the pairs of the time modulo `d` and the state form an irreducible chain, periodic for `d ≥ 2`, to which the theorem of Section 2.1 applies |
 | Random permutations, p. 107: [`permutation_estimate`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1169) | the interchanges generate the permutations; the finite case of the theorem on random walks |
 | Von Neumann's method, p. 107: [`vonNeumann_method`](../../Hastings1970/OrthogonalMatrices/VonNeumann.lean#L309) | polar co-ordinates in the quarter of the disc, and the doubling of the angle |
 | The Gram-Schmidt method, p. 108: [`gramSchmidt_method`](../../Hastings1970/OrthogonalMatrices/IndependentSamples.lean#L205) | the normal distribution is unchanged by orthogonal transformations, which commute with the orthonormalization; the invariance determines the distribution ([`frameLaw_unique`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1268)) |
@@ -317,25 +331,25 @@ reasons in [`docs/Hastings1970/route_differences.tsv`](route_differences.tsv).
 
 | Claim | Lean | Results from prior work used |
 | --- | --- | --- |
-| `2.1:transition` | [`transition_probability`](../../Hastings1970/DependentSamples/Formulation.lean#L49) |  |
-| `2.1:unique` | [`unique_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L88) |  |
-| `2.1:clt` | [`External.Chung1960.tendstoInDistribution_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L50) |  |
-| `2.1:meansquare` | [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L83) |  |
-| `2.1:estimate` | [`estimate`](../../Hastings1970/DependentSamples/Formulation.lean#L96) | [`External.Chung1960.tendstoInDistribution_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L50), [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L83) |
-| `2.1:stationary` | [`stationary_start`](../../Hastings1970/DependentSamples/Formulation.lean#L113) |  |
-| `2.1:asymptotically-stationary` | [`asymptotically_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L138) |  |
-| `2.1:asymptotically-stationary-mean` | [`asymptotically_stationary_mean`](../../Hastings1970/DependentSamples/Formulation.lean#L199) |  |
-| `2.1:periodic` | [`not_asymptotically_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L231) |  |
-| `2.1:initial` | [`asymptotic_variance_initial`](../../Hastings1970/DependentSamples/Formulation.lean#L311) | [`External.Chung1960.tendstoInDistribution_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L50) |
+| `2.1:transition` | [`transition_probability`](../../Hastings1970/DependentSamples/Formulation.lean#L68) |  |
+| `2.1:unique` | [`unique_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L108) |  |
+| `2.1:clt` | [`External.Chung1960.tendstoInDistribution_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L57) |  |
+| `2.1:meansquare` | [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L91) |  |
+| `2.1:estimate` | [`estimate`](../../Hastings1970/DependentSamples/Formulation.lean#L116) | [`External.Chung1960.tendstoInDistribution_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L57), [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L91) |
+| `2.1:stationary` | [`stationary_start`](../../Hastings1970/DependentSamples/Formulation.lean#L133) |  |
+| `2.1:asymptotically-stationary` | [`asymptotically_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L152) |  |
+| `2.1:asymptotically-stationary-mean` | [`asymptotically_stationary_mean`](../../Hastings1970/DependentSamples/Formulation.lean#L214) |  |
+| `2.1:periodic` | [`not_asymptotically_stationary`](../../Hastings1970/DependentSamples/Formulation.lean#L246) |  |
+| `2.1:initial` | [`asymptotic_variance_initial`](../../Hastings1970/DependentSamples/Formulation.lean#L327) | [`External.Chung1960.tendstoInDistribution_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L57) |
 | `2.1:variance` | [`External.Bartlett1966.variance_timeMean`](../../Hastings1970/External/Bartlett1966/MeanVariance.lean#L111) |  |
 | `2.1:spectral` | [`External.Bartlett1966.tendsto_variance_timeMean`](../../Hastings1970/External/Bartlett1966/MeanVariance.lean#L233) |  |
-| `2.1:chain-spectral` | [`chain_spectral`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L292) | [`External.Bartlett1966.tendsto_variance_timeMean`](../../Hastings1970/External/Bartlett1966/MeanVariance.lean#L233) |
+| `2.1:chain-spectral` | [`chain_spectral`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L291) | [`External.Bartlett1966.tendsto_variance_timeMean`](../../Hastings1970/External/Bartlett1966/MeanVariance.lean#L233) |
 | `eq:1` | [`External.Hannan1957.integral_varianceEstimate`](../../Hastings1970/External/Hannan1957/VarianceEstimate.lean#L143) | [`External.Hannan1957.integral_varianceEstimate_eq`](../../Hastings1970/External/Hannan1957/VarianceEstimate.lean#L81) |
 | `2.1:bias` | [`External.Hannan1957.integral_varianceEstimate_eq`](../../Hastings1970/External/Hannan1957/VarianceEstimate.lean#L81) |  |
-| `eq:2` | [`equation2`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L582) |  |
-| `2.1:chisquared` | [`blockVariance_chiSquared`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L436) |  |
-| `eq:3` | [`equation3`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L513) |  |
-| `2.1:chain-blocks` | [`chain_blockCovariance`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L327) |  |
+| `eq:2` | [`equation2`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L581) |  |
+| `2.1:chisquared` | [`blockVariance_chiSquared`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L435) |  |
+| `eq:3` | [`equation3`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L512) |  |
+| `2.1:chain-blocks` | [`chain_blockCovariance`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L326) |  |
 
 **Section 2.2, pp. 99–101**
 
@@ -360,8 +374,8 @@ reasons in [`docs/Hastings1970/route_differences.tsv`](route_differences.tsv).
 | `2.2:rejection-rate` | [`tendsto_integral_rejectionRate`](../../Hastings1970/DependentSamples/TransitionMatrix.lean#L403) |  |
 | `2.2:rejection` | [`rejection_near_mode`](../../Hastings1970/DependentSamples/TransitionMatrix.lean#L472) |  |
 | `2.2:cells` | [`ratio_cells`](../../Hastings1970/DependentSamples/GeneralStates.lean#L24) |  |
-| `2.2:densities` | [`density_method`](../../Hastings1970/DependentSamples/GeneralStates.lean#L144) |  |
-| `2.2:metropolis-densities` | [`density_metropolis`](../../Hastings1970/DependentSamples/GeneralStates.lean#L199) |  |
+| `2.2:densities` | [`density_method`](../../Hastings1970/DependentSamples/GeneralStates.lean#L147) |  |
+| `2.2:metropolis-densities` | [`density_metropolis`](../../Hastings1970/DependentSamples/GeneralStates.lean#L218) |  |
 | `2.2:handscomb` | [`External.Handscomb1962.IsCyclicInSubsets.vecMul_eq`](../../Hastings1970/External/Handscomb1962/Irreversible.lean#L60) |  |
 | `2.2:handscomb-irreversible` | [`External.Handscomb1962.IsCyclicInSubsets.not_reversible`](../../Hastings1970/External/Handscomb1962/Irreversible.lean#L82) |  |
 | `2.2:handscomb-example` | [`External.Handscomb1962.exists_isCyclicInSubsets_not_reversible`](../../Hastings1970/External/Handscomb1962/Irreversible.lean#L98) | [`External.Handscomb1962.IsCyclicInSubsets.not_reversible`](../../Hastings1970/External/Handscomb1962/Irreversible.lean#L82) |
@@ -372,11 +386,11 @@ reasons in [`docs/Hastings1970/route_differences.tsv`](route_differences.tsv).
 | --- | --- | --- |
 | `2.3:poisson-proposal` | [`poissonProposal_symm_sum`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L39) |  |
 | `2.3:poisson-ratios` | [`poisson_ratios`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L61) |  |
-| `2.3:poisson` | [`example1`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L268) |  |
-| `2.3:normal-proposal` | [`normalProposal_symm_lintegral`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L302) |  |
-| `2.3:normal-ratio` | [`normalRatio_eq`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L322) |  |
-| `2.3:normal` | [`example2`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L337) |  |
-| `2.3:independent` | [`independent_observations`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L373) |  |
+| `2.3:poisson` | [`example1`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L266) |  |
+| `2.3:normal-proposal` | [`normalProposal_symm_lintegral`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L300) |  |
+| `2.3:normal-ratio` | [`normalRatio_eq`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L320) |  |
+| `2.3:normal` | [`example2`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L335) |  |
+| `2.3:independent` | [`independent_observations`](../../Hastings1970/DependentSamples/ElementaryExamples.lean#L371) |  |
 
 **Section 2.4, pp. 101–102**
 
@@ -385,9 +399,9 @@ reasons in [`docs/Hastings1970/route_differences.tsv`](route_differences.tsv).
 | `2.4:random` | [`random_stationary`](../../Hastings1970/DependentSamples/Multidimensional.lean#L47) |  |
 | `2.4:product` | [`product_stationary`](../../Hastings1970/DependentSamples/Multidimensional.lean#L29) |  |
 | `2.4:unique` | [`product_unique`](../../Hastings1970/DependentSamples/Multidimensional.lean#L39) |  |
-| `2.4:observed` | [`observed_process`](../../Hastings1970/DependentSamples/Multidimensional.lean#L184) |  |
-| `2.4:alltimes` | [`all_times`](../../Hastings1970/DependentSamples/Multidimensional.lean#L394) | [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L83) |
-| `2.4:product-densities` | [`product_invariant`](../../Hastings1970/DependentSamples/Multidimensional.lean#L416) |  |
+| `2.4:observed` | [`observed_process`](../../Hastings1970/DependentSamples/Multidimensional.lean#L188) |  |
+| `2.4:alltimes` | [`all_times`](../../Hastings1970/DependentSamples/Multidimensional.lean#L398) | [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L91) |
+| `2.4:product-densities` | [`product_invariant`](../../Hastings1970/DependentSamples/Multidimensional.lean#L420) |  |
 | `2.4:order` | [`example3`](../../Hastings1970/DependentSamples/OrderedDomain.lean#L374) |  |
 | `2.4:order-ratios` | [`example3_testRatio`](../../Hastings1970/DependentSamples/OrderedDomain.lean#L244) |  |
 | `2.4:gamma-order` | [`gammaOrderDensity_normalizable`](../../Hastings1970/DependentSamples/OrderedDomain.lean#L441) |  |
@@ -397,12 +411,12 @@ reasons in [`docs/Hastings1970/route_differences.tsv`](route_differences.tsv).
 | Claim | Lean | Results from prior work used |
 | --- | --- | --- |
 | `2.5:proportional` | [`weightedMean_ratio`](../../Hastings1970/DependentSamples/ImportanceSampling.lean#L45) |  |
-| `eq:7` | [`equation7`](../../Hastings1970/DependentSamples/ImportanceSampling.lean#L141) | [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L83) |
-| `2.5:unnormalized` | [`unnormalized_estimate`](../../Hastings1970/DependentSamples/ImportanceSampling.lean#L181) | [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L83) |
-| `2.5:denominator` | [`denominator_one`](../../Hastings1970/DependentSamples/ImportanceSampling.lean#L194) | [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L83) |
+| `eq:7` | [`equation7`](../../Hastings1970/DependentSamples/ImportanceSampling.lean#L141) | [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L91) |
+| `2.5:unnormalized` | [`unnormalized_estimate`](../../Hastings1970/DependentSamples/ImportanceSampling.lean#L181) | [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L91) |
+| `2.5:denominator` | [`denominator_one`](../../Hastings1970/DependentSamples/ImportanceSampling.lean#L194) | [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L91) |
 | `2.5:ratio-formula` | [`External.HansenHurwitzMadow1953.tendsto_variance_ratio`](../../Hastings1970/External/HansenHurwitzMadow1953/RatioVariance.lean#L66) |  |
 | `2.5:ratiovariance` | [`ratio_variance`](../../Hastings1970/DependentSamples/ImportanceSampling.lean#L239) | [`External.HansenHurwitzMadow1953.tendsto_variance_ratio`](../../Hastings1970/External/HansenHurwitzMadow1953/RatioVariance.lean#L66) |
-| `2.5:ratiovariance-estimate` | [`ratio_variance_estimate`](../../Hastings1970/DependentSamples/ImportanceSampling.lean#L535) | [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L83), [`External.HansenHurwitzMadow1953.tendsto_variance_ratio`](../../Hastings1970/External/HansenHurwitzMadow1953/RatioVariance.lean#L66) |
+| `2.5:ratiovariance-estimate` | [`ratio_variance_estimate`](../../Hastings1970/DependentSamples/ImportanceSampling.lean#L535) | [`External.Chung1960.tendsto_meanSquare_timeMean`](../../Hastings1970/External/Chung1960/Limits.lean#L91), [`External.HansenHurwitzMadow1953.tendsto_variance_ratio`](../../Hastings1970/External/HansenHurwitzMadow1953/RatioVariance.lean#L66) |
 | `2.5:independent` | [`independent_proposals`](../../Hastings1970/DependentSamples/ImportanceSampling.lean#L680) |  |
 
 **Section 2.6, pp. 104–105**
@@ -508,8 +522,8 @@ relies; the others were read in an open copy.
   ([Oliveira 2009](https://doi.org/10.1214/08-AAP550)).
 
 What the paper adds: proposals that are not symmetric, with the test ratio `π_j q_ji / (π_i q_ij)`; the
-general acceptance probability (6) with an arbitrary symmetric `s_ij`, which contains the two rules known
-before; the justification of moves in a fixed sequence without reversibility; the independent proposals
+general acceptance probability (6), with any symmetric `s_ij` for which `0 ≤ α_ij ≤ 1`, which contains
+the two rules known before; the justification of moves in a fixed sequence without reversibility; the independent proposals
 `q_ij = π'_j` (p. 103); and the walks on the orthogonal and unitary groups.
 
 ### Concurrent work
@@ -589,20 +603,30 @@ built, and none is used here. All are in Lean.
 - [gaussian-testing](https://github.com/qit-lmu/gaussian-testing): the plane rotations generate
   the orthogonal matrices with determinant 1; the spectral gap of the walk by random rotations for `m = 3`.
 - [son-mcmc](https://github.com/amazingkenigsberg/son-mcmc): walks on compact groups and on the orthogonal
-  matrices with determinant 1, with a spectral gap for steps whose distribution is unchanged by conjugation,
-  which the rotations in random pairs of co-ordinates do not satisfy.
+  matrices with determinant 1. For steps whose distribution is unchanged by conjugation it has an upper
+  bound of the spectral gap for every `m`, and the gap itself for `m = 2` and `m = 3` under further
+  conditions. For `m ≥ 3` the rotations in random pairs of co-ordinates are not such steps.
 - [mcmc-lean](https://github.com/xukai92/mcmc-lean): detailed balance for the method on finite
   sets and for densities, Barker's rule, and a bound of the convergence by coupling.
 - [MCMC](https://github.com/or4nge19/MCMC): the method on finite sets, with Perron–Frobenius
   theory and convergence.
-- [FormalizeSampling](https://github.com/hendrydong/FormalizeSampling),
-  [reppl](https://github.com/a-tiny-project/reppl) and
-  [RandomDoExamples](https://github.com/LeanMachineLearning/RandomDoExamples): Metropolis–Hastings kernels
-  and their invariance; the last also has the polar method for normal variates, which is close to von
-  Neumann's method.
+- [lean-NASC](https://github.com/bjbraams/lean-NASC): the method on countable sets with the acceptance
+  probability `min{1, r}`, its detailed balance and its stationary weights.
+- [openai/math](https://github.com/openai/math): a finite Metropolis chain with symmetric proposals of
+  constant probability and its reversibility; plane rotations in the orthogonal group.
+- [FormalizeSampling](https://github.com/hendrydong/FormalizeSampling): the Metropolis–Hastings kernel for
+  unnormalized densities on a general space, with the acceptance probability `min{1, r}`, its
+  reversibility and its invariant measure, for `p(x) q(x, x')` finite at every pair of points.
+- [reppl](https://github.com/a-tiny-project/reppl), on a measure theory of its own: for target and proposal
+  densities with respect to one measure, detailed balance and invariance with Hastings's ratio, and
+  invariance for every acceptance probability that balances the flow; the Harris recurrence of
+  Metropolis's method.
+- [RandomDoExamples](https://github.com/LeanMachineLearning/RandomDoExamples): Metropolis's method on the
+  line with normal proposals, its reversibility and its invariant measure; the polar method for normal
+  variates, which is close to von Neumann's method.
 
-Not found in any system: the formula (6) itself, for which lean-metro has the equivalent family of
-acceptance probabilities; the convergence of the averages along the walks by random rotations for every
+Not found in any system: the formula (6) itself, for which lean-metro, on finite sets, and reppl, for
+densities, have the family of all acceptance probabilities that satisfy the balance; the convergence of the averages along the walks by random rotations for every
 `m`; the estimates (2) and (3) from blocks; von Neumann's method for the cosine and the sine; and the ratio
 (7) along a chain.
 
@@ -613,15 +637,15 @@ acceptance probabilities; the convergence of the averages along the walks by ran
 These are answered in the literature, unless said otherwise. What is open is their formalization on the
 results of this repository.
 
-- **Uniqueness and convergence for densities.** [`density_method`](../../Hastings1970/DependentSamples/GeneralStates.lean#L144) proves that the distribution is stationary.
+- **Uniqueness and convergence for densities.** [`density_method`](../../Hastings1970/DependentSamples/GeneralStates.lean#L147) proves that the distribution is stationary.
   The paper treats a general sample space as the finite set of values of a computer. A statement for the space
   itself needs conditions on `q` for irreducibility and aperiodicity (Tierney 1994; Roberts and Rosenthal,
   Theorem 4). PaperLib has the convergence for proposal densities that are positive everywhere.
-- **The asymptotic variance over the family (6).** For every symmetric `s_ij`, (6) gives
+- **The asymptotic variance over the family (6).** For every symmetric `s_ij` with `0 ≤ α_ij ≤ 1`, (6) gives
   `α_ij = r α_ji ≤ min{1, r}`, `r` the test ratio, so Metropolis's choice accepts the most and Peskun's
   comparison answers the question of p. 100. Tau Ceti and lean-metro have the comparison. The limit of
-  `N var(Î)` and its independence of the initial distribution are here ([`asymptotic_variance_initial`](../../Hastings1970/DependentSamples/Formulation.lean#L311)).
-- **Blocks whose number grows.** [`chain_blockCovariance`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L327) and [`blockVariance_chiSquared`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L436) have a fixed number `L`
+  `N var(Î)` and its independence of the initial distribution are here ([`asymptotic_variance_initial`](../../Hastings1970/DependentSamples/Formulation.lean#L327)).
+- **Blocks whose number grows.** [`chain_blockCovariance`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L326) and [`blockVariance_chiSquared`](../../Hastings1970/DependentSamples/VarianceEstimates.lean#L435) have a fixed number `L`
   of blocks. The consistency of (2) when `L → ∞` with `K` (Jones et al. 2006, Flegal and Jones 2010) needs the
   variance of `s²_Ȳ`, for which the bound of the fourth moment in the package `MarkovChains` is a start.
 - **The rate for the walks by rotations.** [`orthogonal_estimate`](../../Hastings1970/OrthogonalMatrices/Averages.lean#L1025) has no rate. The spectral gap gives a mean

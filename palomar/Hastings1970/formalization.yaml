@@ -8,13 +8,21 @@ project:
     their applications" (Biometrika 57, 97-109, 1970), the paper of the Metropolis-Hastings algorithm.
 
 
-    Proved: every claim of the paper that has a precise statement. Among them are the reversibility of
-    the chain with the acceptance probabilities (6) for any proposals and any symmetric s_ij, the
-    asymptotic normality of the estimate, the estimates (1) to (3) of variances and covariances, the
-    method with densities, moves in a fixed sequence, importance sampling and the variance of a ratio,
-    the averages over the orthogonal and unitary groups along walks by random plane rotations, the
-    bound of their rounding error, von Neumann's method for the sine and the cosine, and the
-    Gram-Schmidt orthonormalization of normal vectors.
+    Proved: every claim of the paper that has a precise statement. For any proposals and any symmetric
+    s_ij, the matrix P of equations (5) and (6) satisfies the balance identity pi_i p_ij = pi_j p_ji.
+    When the acceptance values alpha_ij of (6) lie in [0, 1], P is the transition matrix of a
+    reversible Markov chain with the stationary distribution pi; for other s_ij it can have negative
+    elements. The method with densities, with respect to a sigma-finite measure on a general sample
+    space, is proved for a target density that is finite almost everywhere, as every probability density
+    is, and for acceptance values alpha(x, x') that are at most 1 for every x and almost every x'. The
+    densities may be infinite on sets of measure zero.
+
+
+    Also proved are the asymptotic normality of the estimate, the estimates (1) to (3) of variances and
+    covariances, moves in a fixed sequence, importance sampling and the variance of a ratio, the
+    averages over the orthogonal and unitary groups along walks by random plane rotations, the bound of
+    their rounding error, von Neumann's method for the sine and the cosine, and the Gram-Schmidt
+    orthonormalization of normal vectors.
 
 
     The results from the literature that the paper uses are proved too. The claims of the paper that
@@ -45,37 +53,48 @@ sources:
     id: "doi:10.1007/978-3-642-49686-8"
     type: "book"
     location: "Springer (1960), p. 99, as Hastings cites it"
-    relationship: "background"
+    relationship: "independently-proves"
     note: >-
-      The asymptotic normality of the mean along a finite irreducible chain, in
-      Hastings1970/External/Chung1960. Not read; proved by the martingale of the Poisson equation.
+      The asymptotic normality of the mean along a finite irreducible chain and its convergence in mean
+      square, in Hastings1970/External/Chung1960; the compared theorem estimate states both. The book was
+      not read: the results are taken from Hastings's account of them (p. 98), and proved by the
+      martingale of the Poisson equation.
   - title: "An Introduction to Stochastic Processes"
     authors:
       - "M. S. Bartlett"
     type: "book"
     location: "2nd edition, Cambridge University Press (1966), p. 284, as Hastings cites it"
-    relationship: "background"
+    relationship: "independently-proves"
     note: >-
-      The variance of the mean of a stationary process and its limit, in
-      Hastings1970/External/Bartlett1966. Not read.
+      The variance of the mean of a stationary process and its limit in terms of the spectral density, in
+      Hastings1970/External/Bartlett1966. The book was not read: the results are taken from Hastings's
+      account of them (pp. 98-99), and proved by counting the pairs of times at each lag and by the
+      Fejer kernel.
   - title: "The variance of the mean of a stationary process"
     authors:
       - "E. J. Hannan"
     id: "doi:10.1111/j.2517-6161.1957.tb00264.x"
     type: "article"
     location: "Journal of the Royal Statistical Society B 19, 282-285 (1957)"
-    relationship: "background"
-    note: "The estimate (1), in Hastings1970/External/Hannan1957. Not read."
+    relationship: "independently-proves"
+    note: >-
+      The estimate (1) has the mean var(Y-bar) when the correlations vanish from a lag on, in
+      Hastings1970/External/Hannan1957. The article was not read: Hastings's account (p. 99) says that
+      (1) may be used when the correlations are negligible from a lag on, and this is the formal reading
+      of it, proved from the mean of each term.
   - title: "The Monte Carlo method in quantum statistical mechanics"
     authors:
       - "D. C. Handscomb"
     id: "doi:10.1017/S0305004100040639"
     type: "article"
     location: "Proceedings of the Cambridge Philosophical Society 58, 594-598 (1962)"
-    relationship: "background"
+    relationship: "independently-proves"
     note: >-
-      A chain that is not reversible, as Hastings describes it, in
-      Hastings1970/External/Handscomb1962. Not read.
+      The stationary distribution of a chain that is cyclic inside sets of equally probable states and
+      reversible between them, and its irreversibility when a cycle of more than two states is followed
+      with positive probability, in Hastings1970/External/Handscomb1962. The article was not read: the
+      chain is taken from Hastings's description (p. 101). The proofs are the balance of the
+      transitions into a state, and a pair of states of the cycle for which the balance fails.
   - title: "Sample Survey Methods and Theory, volume 1"
     authors:
       - "M. H. Hansen"
@@ -83,8 +102,12 @@ sources:
       - "W. G. Madow"
     type: "book"
     location: "Wiley (1953), p. 164"
-    relationship: "background"
-    note: "The variance of a ratio, in Hastings1970/External/HansenHurwitzMadow1953."
+    relationship: "adapts"
+    note: >-
+      The variance of a ratio of two means, in Hastings1970/External/HansenHurwitzMadow1953. The book
+      gives an approximation for large samples with no bound of the error; the theorem is a limit, for
+      means whose fourth moments about their limits are of order 1/N^2 and a denominator that is bounded
+      below by a positive constant, and is applied to the ratio (7) along a chain.
 
 related_formalizations:
   - id: "https://github.com/TauCetiProject/TauCeti"
@@ -120,6 +143,46 @@ related_formalizations:
   - id: "https://github.com/or4nge19/MCMC"
     relationship: "independent"
     note: "Lean 4: the method on finite sets and its convergence. Read as text, not used."
+  - id: "https://github.com/hendrydong/FormalizeSampling"
+    relationship: "independent"
+    note: >-
+      Lean 4: the Metropolis-Hastings kernel for unnormalized densities on a general space with the
+      acceptance probability min(1, r), its reversibility and its invariant measure, for densities whose
+      product is finite at every pair of points. It overlaps with density_method, which has the
+      acceptance probabilities (6) for every symmetric s that keeps them at most 1, and densities that
+      may be infinite on sets of measure zero. Read as text, not used.
+  - id: "https://github.com/a-tiny-project/reppl"
+    relationship: "independent"
+    note: >-
+      Lean 4, on a measure theory of its own: for target and proposal densities with respect to one
+      measure, detailed balance and invariance with Hastings's ratio, without a reversible proposal, and
+      invariance for every acceptance probability that balances the flow; the Harris recurrence of
+      Metropolis's method. It overlaps with density_method. Read as text, not used.
+  - id: "https://github.com/LeanMachineLearning/RandomDoExamples"
+    relationship: "independent"
+    note: >-
+      Lean 4: Metropolis's method on the line with normal proposals, its reversibility and its invariant
+      measure, a case of density_method when the proposals have positive variance; the polar method for
+      normal variates. Read as text, not used.
+  - id: "https://github.com/bjbraams/lean-NASC"
+    relationship: "independent"
+    note: >-
+      Lean 4: the method with the acceptance probability min(1, r) on countable sets, its detailed balance
+      and its stationary weights. It overlaps with equation6 and hastings_method. Read as text, not used.
+  - id: "https://github.com/amazingkenigsberg/son-mcmc"
+    relationship: "independent"
+    note: >-
+      Lean 4: random walks on groups with an invariant probability measure, compact groups included, and
+      on the orthogonal matrices with determinant 1. For steps whose distribution is unchanged by
+      conjugation it has an upper bound of the spectral gap for every order m, and the gap itself for
+      m = 2 and m = 3 under further conditions. It overlaps with the walks behind orthogonal_estimate,
+      whose steps are not of this kind for m >= 3. Read as text, not used.
+  - id: "https://github.com/openai/math"
+    relationship: "independent"
+    note: >-
+      Lean 4: a finite Metropolis chain with symmetric proposals of constant probability and its
+      reversibility, and plane rotations in the orthogonal group. It overlaps with metropolis_choice and
+      with the matrices of Section 3. Read as text, not used.
 
 status:
   scope: >-
@@ -136,7 +199,7 @@ automation:
   methods:
     - method: "agent"
       models: ["claude-opus-5-6"]
-      framework: "Claude Code 2.1.354, in the VS Code extension"
+      framework: "Claude Code 2.1.354 and 2.1.357, in the VS Code extension"
       tool_setup: >-
         The formalize-math-paper skill, version 4.8.2
         (https://github.com/vltanh/formalize-math-paper): a main session that read the paper, wrote the
@@ -144,7 +207,7 @@ automation:
         statements, provers working in parallel by sections, independent reviewers of the proofs
         against the paper, a literature search, and independent checks of the findings.
       cost:
-        wall_time: "1.7 hours, to the audited formalization"
+        wall_time: "1.7 hours, to the audited formalization; 0.3 hours, for the changes after Palomar's review"
         spend_usd: "not tracked"
         hardware: "local machine"
       prompting_notes: >-
@@ -162,7 +225,9 @@ fidelity:
   divergences: >-
     Readings. Asymptotic statements are limits: "asymptotically normally distributed" is convergence in
     distribution, and the estimates of variances are compared after multiplication by N. alpha_ij = 0 for
-    a move with q_ji = 0, where the ratio in (6) is not defined (E2). The orthogonal group is Mathlib's
+    a move with q_ji = 0, where the ratio in (6) is not defined (E2). In the method with densities the
+    target density is finite almost everywhere and need not be normalized, the densities may be infinite
+    on sets of measure zero, and alpha(x, x') is at most 1 for every x and almost every x'. The orthogonal group is Mathlib's
     unitary group over the reals with its invariant probability measure. The other readings are in
     docs/Hastings1970/REPORT.md, Section 6.
 
@@ -196,6 +261,7 @@ review:
     - "Claude Opus 5.6 sub-agents: the statements, against the scan of the paper, before the proofs"
     - "Claude Opus 5.6 sub-agents: the statements and the proofs against the paper's pages, and the hypotheses for cases that would make a statement empty"
     - "Claude Opus 5.6 sub-agents: the findings and the departures of the report, reworked from the page images; its account of the literature, against the sources"
+    - "Claude Opus 5.6 sub-agent: the statements changed after Palomar's review, against the paper's pages, and the descriptions of the sources and of the related formalizations"
   notes: >-
     Independent agents checked the statements against the scan of the paper before they were proved,
     compared the proofs with the paper's arguments, and checked the findings of the report. No person
@@ -208,12 +274,16 @@ alignment:
       lean: "Hastings1970Challenge.equation6"
       module: "Hastings1970.Challenge"
       status: "proved"
-      note: "the reversibility condition for any Q and any symmetric s_ij; alpha_ij = 0 when q_ji = 0"
+      note: >-
+        the balance identity pi_i p_ij = pi_j p_ji of the matrix P for any Q and any symmetric s_ij;
+        alpha_ij = 0 when q_ji = 0. P is a transition matrix under the condition of hastings_method
     - source: "Section 2.2, pp. 99-100"
       lean: "Hastings1970Challenge.hastings_method"
       module: "Hastings1970.Challenge"
       status: "proved"
-      note: "P is a transition matrix with the stationary distribution pi, the only one when P is irreducible"
+      note: >-
+        when the acceptance values lie in [0, 1], P is a transition matrix with the stationary
+        distribution pi, the only one when P is irreducible
     - source: "Section 2.2, p. 100"
       lean: "Hastings1970Challenge.metropolis_choice"
       module: "Hastings1970.Challenge"
@@ -233,7 +303,9 @@ alignment:
       lean: "Hastings1970Challenge.estimate"
       module: "Hastings1970.Challenge"
       status: "proved"
-      note: "asymptotic normality and convergence in mean square, for any initial distribution"
+      note: >-
+        asymptotic normality and convergence in mean square, for any initial distribution, given by
+        nonnegative weights
     - source: "Equations (2) and (3), p. 99"
       lean: "Hastings1970Challenge.equation3"
       module: "Hastings1970.Challenge"
@@ -253,7 +325,9 @@ alignment:
       lean: "Hastings1970Challenge.density_method"
       module: "Hastings1970.Challenge"
       status: "proved"
-      note: "the reversibility condition for densities on a general sample space"
+      note: >-
+        the reversibility condition for densities on a general sample space, for a target density that is
+        finite almost everywhere and acceptance values at most 1 for every x and almost every x'
     - source: "Section 3, p. 106"
       lean: "Hastings1970Challenge.exists_eq_prod_signedRotation"
       module: "Hastings1970.Challenge"

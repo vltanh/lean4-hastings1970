@@ -112,11 +112,11 @@ theorem realization_chain {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpa
     have : X 0 ⁻¹' {i} = {ω | ∀ t : Fin (0 + 1), X t ω = i} := by
       ext ω
       simp
-    simpa [this] using hX.2 0 fun _ ↦ i
+    simpa [this] using hX.path 0 fun _ ↦ i
   have hμ1 : ∫⁻ z, ENNReal.ofReal (μ z) ∂Measure.count = 1 := by
     rw [lintegral_count, tsum_fintype]
     simp_rw [← h0]
-    rw [sum_measure_preimage_singleton univ fun j _ ↦ hX.1 0 (.singleton j), coe_univ,
+    rw [sum_measure_preimage_singleton univ fun j _ ↦ hX.measurable 0 (.singleton j), coe_univ,
       Set.preimage_univ, measure_univ]
   have hP1 (i : S) : ∫⁻ z, ENNReal.ofReal (P i z) ∂Measure.count = 1 := by
     rw [lintegral_count, tsum_fintype, ← ENNReal.ofReal_sum_of_nonneg fun j _ ↦ hP0 i j,
@@ -124,12 +124,12 @@ theorem realization_chain {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpa
   rw [realization_density Measure.count .of_discrete hμ1 (r := fun x z ↦ ENNReal.ofReal (P x z))
     .of_discrete hP1 N]
   refine Measure.ext_of_singleton fun x ↦ ?_
-  have hXm : Measurable fun ω (t : Fin (N + 1)) ↦ X t ω := .of_eval fun t ↦ hX.1 t
+  have hXm : Measurable fun ω (t : Fin (N + 1)) ↦ X t ω := .of_eval fun t ↦ hX.measurable t
   have hset : (fun ω (t : Fin (N + 1)) ↦ X t ω) ⁻¹' {x} =
       {ω | ∀ t : Fin (N + 1), X t ω = x t} := by
     ext ω
     simp [funext_iff]
-  rw [Measure.map_apply hXm (.singleton x), hset, hX.2 N x, withDensity_apply _ (.singleton x),
+  rw [Measure.map_apply hXm (.singleton x), hset, hX.path N x, withDensity_apply _ (.singleton x),
     lintegral_singleton, Measure.pi_singleton, ENNReal.ofReal_mul' (prod_nonneg fun t _ ↦ hP0 _ _),
     ENNReal.ofReal_prod_of_nonneg fun t _ ↦ hP0 _ _]
   simp

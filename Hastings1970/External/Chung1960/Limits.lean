@@ -18,11 +18,18 @@ open scoped NNReal
 namespace Hastings1970
 
 /-- `Hastings1970.IsMarkovChain` is the property `MarkovChain.IsMarkovChain` of the library
-`MarkovChains`: the path `x_0, …, x_N` has probability `μ(x_0) p(x_0, x_1) ⋯ p(x_{N-1}, x_N)`. -/
+`MarkovChains`, that the path `x_0, …, x_N` has probability `μ(x_0) p(x_0, x_1) ⋯ p(x_{N-1}, x_N)`,
+for nonnegative weights `μ`. -/
 theorem isMarkovChain_iff {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω] {Pr : Measure Ω}
     {μ : S → ℝ} {P : Matrix S S ℝ} {X : ℕ → Ω → S} :
-    IsMarkovChain Pr μ P X ↔ MarkovChain.IsMarkovChain Pr μ P X :=
-  Iff.rfl
+    IsMarkovChain Pr μ P X ↔ (∀ i, 0 ≤ μ i) ∧ MarkovChain.IsMarkovChain Pr μ P X :=
+  ⟨fun h ↦ ⟨h.nonneg, h.measurable, h.path⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
+
+/-- A chain satisfies the property `MarkovChain.IsMarkovChain` of the library `MarkovChains`. -/
+theorem IsMarkovChain.toMarkovChain {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω]
+    {Pr : Measure Ω} {μ : S → ℝ} {P : Matrix S S ℝ} {X : ℕ → Ω → S} (hX : IsMarkovChain Pr μ P X) :
+    MarkovChain.IsMarkovChain Pr μ P X :=
+  (isMarkovChain_iff.1 hX).2
 
 /-- The error `Î - E_π(f)` of the mean of `f(X(1)), …, f(X(N))` is the centred sum
 `∑_{t=1}^N (f(X(t)) - E_π(f))` divided by `N`. -/
@@ -58,7 +65,7 @@ theorem tendstoInDistribution_timeMean (hP : P ∈ Matrix.rowStochastic ℝ S) (
           (𝓝 v) := by
   obtain ⟨v, hv⟩ := MarkovChain.exists_tendstoInDistribution_centredSum.{u} hP hirr hπ f
   refine ⟨v, fun Ω _ Pr _ μ X hX ↦ ?_⟩
-  obtain ⟨hclt, hvar⟩ := hv Ω Pr μ X (Hastings1970.isMarkovChain_iff.1 hX)
+  obtain ⟨hclt, hvar⟩ := hv Ω Pr μ X hX.toMarkovChain
   constructor
   · convert hclt using 3 with N ω
     rcases eq_or_ne N 0 with rfl | hN
@@ -74,7 +81,8 @@ theorem tendstoInDistribution_timeMean (hP : P ∈ Matrix.rowStochastic ℝ S) (
       funext ω
       rw [inv_mul_eq_div, ← Hastings1970.timeMean_sub_eq_centredSum_div π f X hN, sub_add_cancel]
     have hmeas : Measurable (MarkovChain.centredSum π f X N) :=
-      Finset.measurable_fun_sum _ fun t _ ↦ (Measurable.of_discrete.comp (hX.1 t)).sub_const _
+      Finset.measurable_fun_sum _ fun t _ ↦
+        (Measurable.of_discrete.comp (hX.measurable t)).sub_const _
     rw [hfun, variance_add_const (hmeas.const_mul _).aestronglyMeasurable, variance_const_mul]
     field_simp
 
@@ -89,7 +97,7 @@ theorem tendsto_meanSquare_timeMean (hP : P ∈ Matrix.rowStochastic ℝ S) (hir
       atTop (𝓝 0) := by
   obtain ⟨c, C, hC⟩ := MarkovChain.exists_abs_integral_mul_sub_le hP hirr hπ f f
   have hbound (N : ℕ) : ∫ ω, MarkovChain.centredSum π f X N ω ^ 2 ∂Pr ≤ N * c + C * √N := by
-    have h := (abs_le.1 (hC Ω Pr μ X (Hastings1970.isMarkovChain_iff.1 hX) N)).2
+    have h := (abs_le.1 (hC Ω Pr μ X hX.toMarkovChain N)).2
     simp only [← pow_two] at h
     linarith
   have hlim : Tendsto (fun N : ℕ ↦ c * (N : ℝ)⁻¹ + C * ((√N)⁻¹ * (N : ℝ)⁻¹)) atTop (𝓝 0) := by

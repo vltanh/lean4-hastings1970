@@ -30,8 +30,9 @@ section Finite
 variable {S : Type*} [Fintype S] [DecidableEq S]
 
 /-- **Equation (6)** (pp. 99-100). For a distribution `π` with `π_i > 0`, any transition matrix `Q`
-and any symmetric `s_ij`, the matrix `P` of (5) and (6) satisfies the reversibility condition (4),
-`π_i p_ij = π_j p_ji`. -/
+and any symmetric `s_ij`, the matrix `P` of (5) and (6) satisfies the balance identity (4),
+`π_i p_ij = π_j p_ji`. It is a transition matrix when `0 ≤ α_ij ≤ 1` (`hastings_method`); for other
+`s_ij` it can have negative elements. -/
 theorem equation6 {π : S → ℝ} (hπ : ∀ i, 0 < π i) {Q : Matrix S S ℝ}
     (hQ : Q ∈ Matrix.rowStochastic ℝ S) {s : S → S → ℝ} (hs : ∀ i j, s i j = s j i) (i j : S) :
     π i * transitionMatrix Q (acceptance π Q s) i j =
@@ -139,18 +140,20 @@ theorem completeKernel_count {Q : Matrix S S ℝ} (hQ : Q ∈ Matrix.rowStochast
 end Finite
 
 /-- **The method with densities** (pp. 100-101). For the distribution with density `p`, proposals
-with density `q(x, ·)` and a symmetric `s(x, x')` with `α(x, x') ≤ 1`, the process that moves from
-`x` to `x'` with probability element `q(x, x') α(x, x') dμ(x')`, and stays at `x` otherwise, is a
-Markov process that satisfies the reversibility condition, so the distribution is stationary for it.
--/
+with density `q(x, ·)` and a symmetric `s(x, x')` with `α(x, x') ≤ 1` for every `x` and almost every
+`x'`, the process that moves from `x` to `x'` with probability element `q(x, x') α(x, x') dμ(x')`,
+and stays at `x` otherwise, is a Markov process that satisfies the reversibility condition, so the
+distribution is stationary for it. The measure `μ` is σ-finite. The density `p` is finite almost
+everywhere, as every probability density is, and both densities may be infinite on sets of measure
+zero. -/
 theorem density_method {X : Type*} [MeasurableSpace X] {μ : Measure X} [SigmaFinite μ]
-    {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ x, p x ≠ ∞)
-    {q s : X → X → ℝ≥0∞} (hq : Measurable (Function.uncurry q)) (hq' : ∀ x x', q x x' ≠ ∞)
+    {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ᵐ x ∂μ, p x ≠ ∞)
+    {q s : X → X → ℝ≥0∞} (hq : Measurable (Function.uncurry q))
     (hq1 : ∀ x, ∫⁻ x', q x x' ∂μ = 1) (hs : Measurable (Function.uncurry s))
-    (hsymm : ∀ x x', s x x' = s x' x) (hα : ∀ x x', densityAcceptance p q s x x' ≤ 1) :
+    (hsymm : ∀ x x', s x x' = s x' x) (hα : ∀ x, ∀ᵐ x' ∂μ, densityAcceptance p q s x x' ≤ 1) :
     let P := completeKernel (acceptedMoves μ q (densityAcceptance p q s))
     IsMarkovKernel P ∧ P.IsReversible (μ.withDensity p) ∧ P.Invariant (μ.withDensity p) :=
-  Hastings1970.density_method hp hp' hq hq' hq1 hs hsymm hα
+  Hastings1970.density_method hp hp' hq hq1 hs hsymm hα
 
 section Orthogonal
 

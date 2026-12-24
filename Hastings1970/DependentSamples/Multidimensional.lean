@@ -59,12 +59,16 @@ theorem random_stationary {d : ℕ} {P : Fin d → Matrix S S ℝ}
 
 /-- The process `X` moves the co-ordinates in the order `1, …, d, 1, …, d, …`: from time `t` to time
 `t + 1` it uses the transition matrix `P_k`, `k - 1` the remainder of `t` modulo `d`. Its initial
-distribution is `μ`. -/
-def IsCyclicChain {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace S] (Pr : Measure Ω) (μ : S → ℝ)
-    {d : ℕ} [NeZero d] (P : Fin d → Matrix S S ℝ) (X : ℕ → Ω → S) : Prop :=
-  (∀ t, Measurable (X t)) ∧
-    ∀ (N : ℕ) (x : Fin (N + 1) → S), Pr {ω | ∀ t : Fin (N + 1), X t ω = x t} =
-      ENNReal.ofReal (μ (x 0) * ∏ t : Fin N, P (Fin.ofNat d t) (x t.castSucc) (x t.succ))
+distribution is `μ`, with nonnegative weights. -/
+structure IsCyclicChain {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace S] (Pr : Measure Ω)
+    (μ : S → ℝ) {d : ℕ} [NeZero d] (P : Fin d → Matrix S S ℝ) (X : ℕ → Ω → S) : Prop where
+  /-- The weights of the initial distribution are nonnegative. -/
+  nonneg : ∀ i, 0 ≤ μ i
+  /-- The states `X(t)` are random variables. -/
+  measurable : ∀ t, Measurable (X t)
+  /-- The probability of a path, with the matrices `P_1, …, P_d` used in turn. -/
+  path : ∀ (N : ℕ) (x : Fin (N + 1) → S), Pr {ω | ∀ t : Fin (N + 1), X t ω = x t} =
+    ENNReal.ofReal (μ (x 0) * ∏ t : Fin N, P (Fin.ofNat d t) (x t.castSucc) (x t.succ))
 
 variable [MeasurableSpace S] [DiscreteMeasurableSpace S] {Ω : Type*} [MeasurableSpace Ω]
   {Pr : Measure Ω} [IsProbabilityMeasure Pr] {d : ℕ} [NeZero d]
@@ -184,7 +188,7 @@ process is a Markov process with transition matrix `P = P_1 ⋯ P_d`. -/
 theorem observed_process {P : Fin d → Matrix S S ℝ} (hP : ∀ k, P k ∈ Matrix.rowStochastic ℝ S)
     {μ : S → ℝ} {X : ℕ → Ω → S} (hX : IsCyclicChain Pr μ P X) :
     IsMarkovChain Pr μ (List.ofFn P).prod fun n ↦ X (d * n) := by
-  refine ⟨fun n ↦ hX.1 (d * n), fun N ↦ ?_⟩
+  refine ⟨hX.nonneg, fun n ↦ hX.measurable (d * n), fun N ↦ ?_⟩
   have hM : (List.ofFn P).prod ∈ Matrix.rowStochastic ℝ S :=
     Submonoid.list_prod_mem _ fun Q hQ ↦ by
       obtain ⟨k, rfl⟩ := List.mem_ofFn.1 hQ
@@ -192,7 +196,7 @@ theorem observed_process {P : Fin d → Matrix S S ℝ} (hP : ∀ k, P k ∈ Mat
   induction N with
   | zero =>
     intro x
-    have h := hX.2 0 x
+    have h := hX.path 0 x
     simpa using h
   | succ N ih =>
     intro x
@@ -207,9 +211,9 @@ theorem observed_process {P : Fin d → Matrix S S ℝ} (hP : ∀ k, P k ∈ Mat
       simp [E, Fin.forall_fin_succ', mul_add]
     have h0 : (Fin.snoc y j : Fin (N + 1 + 1) → S) 0 = y 0 :=
       Fin.snoc_castSucc (α := fun _ ↦ S) j y 0
-    rw [hset, measure_inter_block (Q := fun t ↦ P (Fin.ofNat d t)) (fun t ↦ (hP _).1) hX.1 hX.2 hE
-      (fun ω hω ↦ hω (Fin.last N)) d j, map_range_eq_ofFn, ih y, ← ENNReal.ofReal_mul'
-      (hM.1 _ _), Fin.prod_univ_castSucc, h0, mul_assoc]
+    rw [hset, measure_inter_block (Q := fun t ↦ P (Fin.ofNat d t)) (fun t ↦ (hP _).1)
+      hX.measurable hX.path hE (fun ω hω ↦ hω (Fin.last N)) d j, map_range_eq_ofFn, ih y,
+      ← ENNReal.ofReal_mul' (hM.1 _ _), Fin.prod_univ_castSucc, h0, mul_assoc]
     simp only [Fin.succ_castSucc, Fin.succ_last, Fin.snoc_castSucc, Fin.snoc_last]
 
 /-- The transition matrix of the pair of `t` modulo `d` and `X(t)`: from `(k, x)` to `(k + 1, y)`
@@ -262,7 +266,9 @@ private theorem isMarkovChain_cyclicMatrix {P : Fin d → Matrix S S ℝ} {μ : 
     (hX : IsCyclicChain Pr μ P X) :
     IsMarkovChain Pr (fun u ↦ if u.1 = 0 then μ u.2 else 0) (cyclicMatrix P)
       fun t ω ↦ (Fin.ofNat d t, X t ω) := by
-  refine ⟨fun t ↦ measurable_const.prodMk (hX.1 t), fun N z ↦ ?_⟩
+  refine ⟨fun u ↦ ?_, fun t ↦ measurable_const.prodMk (hX.measurable t), fun N z ↦ ?_⟩
+  · split_ifs
+    exacts [hX.nonneg _, le_rfl]
   by_cases hz : ∀ t : Fin (N + 1), (z t).1 = Fin.ofNat d t
   · have hset : {ω | ∀ t : Fin (N + 1), (Fin.ofNat d t, X t ω) = z t} =
         {ω | ∀ t : Fin (N + 1), X t ω = (z t).2} := by
@@ -270,9 +276,7 @@ private theorem isMarkovChain_cyclicMatrix {P : Fin d → Matrix S S ℝ} {μ : 
       simp only [Set.mem_ofPred, Prod.ext_iff, ← hz, true_and]
     have h0 : (z 0).1 = 0 := by simpa using hz 0
     have hμ : (if (z 0).1 = 0 then μ (z 0).2 else 0) = μ (z 0).2 := ite_eq_left h0
-    rw [hset, hX.2 N fun t ↦ (z t).2]
-    beta_reduce
-    rw [hμ]
+    rw [hset, hX.path N fun t ↦ (z t).2, hμ]
     congr 2
     refine prod_congr rfl fun t _ ↦ ?_
     have h1 : (z t.castSucc).1 = Fin.ofNat d t := hz t.castSucc

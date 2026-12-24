@@ -111,11 +111,11 @@ private theorem div_one_add_div_comm {a b : ℝ≥0∞} (ha : a ≠ ∞) (hb : b
       rw [← h, ENNReal.mul_inv (.inl (by simp [ha])) (.inl (by simp [h0])), inv_inv, div_eq_mul_inv]
   rw [key ha, key hb, add_comm]
 
-/-- Accepted moves with a symmetric probability element `p(x) q(x, x') α(x, x')` satisfy the
-reversibility condition. -/
+/-- Accepted moves with a probability element `p(x) q(x, x') α(x, x')` that is symmetric almost
+everywhere satisfy the reversibility condition. -/
 private theorem isReversible_acceptedMoves {p : X → ℝ≥0∞} (hp : Measurable p)
     {q α : X → X → ℝ≥0∞} (hq : Measurable (Function.uncurry fun x x' ↦ q x x' * α x x'))
-    (h : ∀ x x', p x * (q x x' * α x x') = p x' * (q x' x * α x' x)) :
+    (h : ∀ᵐ x ∂μ, ∀ᵐ x' ∂μ, p x * (q x x' * α x x') = p x' * (q x' x * α x' x)) :
     (acceptedMoves μ q α).IsReversible (μ.withDensity p) := by
   have hm : Measurable (Function.uncurry fun x x' ↦ p x * (q x x' * α x x')) :=
     (hp.comp measurable_fst).mul hq
@@ -129,22 +129,25 @@ private theorem isReversible_acceptedMoves {p : X → ℝ≥0∞} (hp : Measurab
     exact (lintegral_const_mul _ (hq.comp measurable_prodMk_left)).symm
   intro B C hB hC
   rw [key hB hC, key hC hB, lintegral_lintegral_swap hm.aemeasurable]
-  exact lintegral_congr fun x ↦ lintegral_congr fun x' ↦ h x' x
+  refine lintegral_congr_ae (ae_restrict_of_ae (h.mono fun x hx ↦ ?_))
+  exact lintegral_congr_ae (ae_restrict_of_ae (hx.mono fun x' hx' ↦ hx'.symm))
 
 /-- **The method with densities** (`2.2:densities`), pp. 100-101: for the distribution `π` with
 density `p` and proposals with density `q(x, ·)` with respect to `μ`, and `s(x, x')` symmetric with
-`0 ≤ α(x, x') ≤ 1`, the process that moves from `x` to `x'` with probability element
-`q(x, x') α(x, x') dμ(x')`, and stays at `x` otherwise, is a Markov process that satisfies the
-reversibility condition with respect to `π`; so `π` is a stationary distribution.
+`α(x, x') ≤ 1` for every `x` and almost every `x'`, the process that moves from `x` to `x'` with
+probability element `q(x, x') α(x, x') dμ(x')`, and stays at `x` otherwise, is a Markov process that
+satisfies the reversibility condition with respect to `π`; so `π` is a stationary distribution. The
+density `p` is finite almost everywhere, as every probability density is, and both densities may be
+infinite on sets of measure zero.
 
 Departure from the paper: the paper argues that the densities may be used in place of the
 probabilities because the cells of a discrete approximation cancel (`ratio_cells`), "ignoring the
 underlying approximation", whose error it does not bound. Here the reversibility condition is proved
 for the continuous distributions themselves, by exchanging the order of integration. -/
-theorem density_method {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ x, p x ≠ ∞)
-    {q s : X → X → ℝ≥0∞} (hq : Measurable (Function.uncurry q)) (hq' : ∀ x x', q x x' ≠ ∞)
+theorem density_method {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ᵐ x ∂μ, p x ≠ ∞)
+    {q s : X → X → ℝ≥0∞} (hq : Measurable (Function.uncurry q))
     (hq1 : ∀ x, ∫⁻ x', q x x' ∂μ = 1) (hs : Measurable (Function.uncurry s))
-    (hsymm : ∀ x x', s x x' = s x' x) (hα : ∀ x x', densityAcceptance p q s x x' ≤ 1) :
+    (hsymm : ∀ x x', s x x' = s x' x) (hα : ∀ x, ∀ᵐ x' ∂μ, densityAcceptance p q s x x' ≤ 1) :
     let P := completeKernel (acceptedMoves μ q (densityAcceptance p q s))
     IsMarkovKernel P ∧ P.IsReversible (μ.withDensity p) ∧ P.Invariant (μ.withDensity p) := by
   have hpq : Measurable (Function.uncurry fun x x' ↦ p x * q x x') :=
@@ -155,15 +158,22 @@ theorem density_method {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ x, 
     hq.mul hα'
   have hA (x : X) : acceptedMoves μ q (densityAcceptance p q s) x Set.univ ≤ 1 := by
     rw [acceptedMoves_apply hqα, setLIntegral_univ, ← hq1 x]
-    exact lintegral_mono fun x' ↦ mul_le_of_le_one_right' (hα x x')
+    exact lintegral_mono_ae ((hα x).mono fun x' h ↦ mul_le_of_le_one_right' h)
   have hrev : (acceptedMoves μ q (densityAcceptance p q s)).IsReversible (μ.withDensity p) := by
-    refine isReversible_acceptedMoves hp hqα fun x x' ↦ ?_
+    -- `q(x, x')` and `q(x', x)` are finite for almost every pair, since `∫ q(x, x') dμ(x') = 1`
+    have hq2 (x : X) : ∀ᵐ x' ∂μ, q x x' ≠ ∞ :=
+      (ae_lt_top hq.of_uncurry_left (by simp [hq1 x])).mono fun _ h ↦ h.ne
+    have hq3 : ∀ᵐ x ∂μ, ∀ᵐ x' ∂μ, q x' x ≠ ∞ :=
+      (Measure.ae_ae_comm (hq (measurableSet_singleton ∞).compl)).1 (.of_forall hq2)
+    refine isReversible_acceptedMoves hp hqα ?_
+    filter_upwards [hp', hq3] with x hx hx3
+    filter_upwards [hp', hq2 x, hx3] with x' hx' hxx' hx'x
     have h (x x' : X) : p x * (q x x' * densityAcceptance p q s x x') =
         s x x' * (p x * q x x' / (1 + p x * q x x' / (p x' * q x' x))) := by
       simp only [densityAcceptance, div_eq_mul_inv]
       ring
-    rw [h x x', h x' x, hsymm x x', div_one_add_div_comm (ENNReal.mul_ne_top (hp' x) (hq' x x'))
-      (ENNReal.mul_ne_top (hp' x') (hq' x' x))]
+    rw [h x x', h x' x, hsymm x x', div_one_add_div_comm (ENNReal.mul_ne_top hx hxx')
+      (ENNReal.mul_ne_top hx' hx'x)]
   have : IsFiniteKernel (acceptedMoves μ q (densityAcceptance p q s)) :=
     ⟨1, ENNReal.one_lt_top, hA⟩
   exact ⟨isMarkovKernel_completeKernel hA, isReversible_completeKernel hrev,
@@ -172,8 +182,16 @@ theorem density_method {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ x, 
 /-- With `a = p(x) q(x, x')` and `b = p(x') q(x', x)`, the symmetric function
 `s = min(1, b / a) + min(1, a / b)`, which is `1 + min(b / a, a / b)` when `a, b > 0`, gives the
 acceptance probability `s / (1 + a / b) = min(1, b / a)`. -/
-private theorem metropolis_div {a b : ℝ≥0∞} (ha : a ≠ ∞) (hb : b ≠ ∞) :
+private theorem metropolis_div (a b : ℝ≥0∞) :
     (min 1 (b / a) + min 1 (a / b)) / (1 + a / b) = min 1 (b / a) := by
+  rcases eq_or_ne a ∞ with rfl | ha
+  · rcases eq_or_ne b ∞ with rfl | hb
+    · simp
+    · simp [ENNReal.top_div_of_ne_top hb, ENNReal.div_top]
+  rcases eq_or_ne b ∞ with rfl | hb
+  · rcases eq_or_ne a 0 with rfl | ha0
+    · simp
+    · simp [ENNReal.top_div_of_ne_top ha, ENNReal.div_top]
   rcases eq_or_ne a 0 with rfl | ha0
   · simp
   rcases eq_or_ne b 0 with rfl | hb0
@@ -195,9 +213,10 @@ private theorem metropolis_div {a b : ℝ≥0∞} (ha : a ≠ ∞) (hb : b ≠ �
       (by rw [mul_comm, mul_add, mul_one, h3])).symm
 
 /-- **Metropolis's method with densities** (`2.2:metropolis-densities`), pp. 100-101: the method
-with the acceptance probability `min(1, r)`, `r` the test ratio. -/
-theorem density_metropolis {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ x, p x ≠ ∞)
-    {q : X → X → ℝ≥0∞} (hq : Measurable (Function.uncurry q)) (hq' : ∀ x x', q x x' ≠ ∞)
+with the acceptance probability `min(1, r)`, `r` the test ratio. The conditions on the densities are
+those of `density_method`, and the condition on `α` holds for this choice. -/
+theorem density_metropolis {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀ᵐ x ∂μ, p x ≠ ∞)
+    {q : X → X → ℝ≥0∞} (hq : Measurable (Function.uncurry q))
     (hq1 : ∀ x, ∫⁻ x', q x x' ∂μ = 1) :
     let P := completeKernel (acceptedMoves μ q (metropolisAcceptance p q))
     IsMarkovKernel P ∧ P.IsReversible (μ.withDensity p) ∧ P.Invariant (μ.withDensity p) := by
@@ -209,11 +228,10 @@ theorem density_metropolis {p : X → ℝ≥0∞} (hp : Measurable p) (hp' : ∀
     with hs
   have h : densityAcceptance p q s = metropolisAcceptance p q := by
     funext x x'
-    exact metropolis_div (ENNReal.mul_ne_top (hp' x) (hq' x x'))
-      (ENNReal.mul_ne_top (hp' x') (hq' x' x))
+    exact metropolis_div _ _
   rw [← h]
-  refine density_method hp hp' hq hq' hq1 (hm.add (hm.comp measurable_swap))
-    (fun x x' ↦ add_comm _ _) fun x x' ↦ ?_
+  refine density_method hp hp' hq hq1 (hm.add (hm.comp measurable_swap))
+    (fun x x' ↦ add_comm _ _) fun x ↦ .of_forall fun x' ↦ ?_
   rw [h]
   exact min_le_left _ _
 

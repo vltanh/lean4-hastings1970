@@ -124,7 +124,7 @@ the path so far. -/
 theorem simulation {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace S] [DiscreteMeasurableSpace S]
     {Pr : Measure Ω} [IsProbabilityMeasure Pr] {Q : Matrix S S ℝ}
     (hQ : Q ∈ Matrix.rowStochastic ℝ S) {α : S → S → ℝ} (hα : ∀ i j, 0 ≤ α i j ∧ α i j ≤ 1)
-    {μ : S → ℝ} {X J : ℕ → Ω → S} (hX : ∀ t, Measurable (X t))
+    {μ : S → ℝ} (hμ : ∀ i, 0 ≤ μ i) {X J : ℕ → Ω → S} (hX : ∀ t, Measurable (X t))
     (hJ : ∀ t, Measurable (J t)) (h0 : ∀ i, Pr {ω | X 0 ω = i} = ENNReal.ofReal (μ i))
     (hstep : ∀ (t : ℕ) (x : Fin (t + 1) → S) (j k : S),
       Pr {ω | (∀ u : Fin (t + 1), X u ω = x u) ∧ J t ω = j ∧ X (t + 1) ω = k} =
@@ -134,7 +134,7 @@ theorem simulation {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace S] [Discre
               if k = x (Fin.last t) then 1 - α (x (Fin.last t)) j else 0))) :
     IsMarkovChain Pr μ (transitionMatrix Q α) X := by
   have hP := equation5 hQ hα
-  refine ⟨hX, fun N ↦ ?_⟩
+  refine ⟨hμ, hX, fun N ↦ ?_⟩
   induction N with
   | zero =>
     intro x
@@ -409,7 +409,7 @@ theorem tendsto_integral_rejectionRate [MeasurableSpace S] [DiscreteMeasurableSp
   -- the probability of a rejection at the time `t`
   let a : ℕ → ℝ := fun t ↦ Pr.real {ω | X (t + 1) ω = X t ω}
   have hm (t : ℕ) : MeasurableSet {ω | X (t + 1) ω = X t ω} :=
-    measurableSet_eq_fun (hX.1 (t + 1)) (hX.1 t)
+    measurableSet_eq_fun (hX.measurable (t + 1)) (hX.measurable t)
   have hpath (t : ℕ) (i : S) : Pr.real {ω | ∀ u : Fin (1 + 1), X (t + u) ω = (fun _ ↦ i) u} =
       Pr.real {ω | X (t + 1) ω = i ∧ X t ω = i} := by
     congr 1
@@ -417,11 +417,11 @@ theorem tendsto_integral_rejectionRate [MeasurableSpace S] [DiscreteMeasurableSp
     simp [Fin.forall_fin_two, and_comm]
   have ha (t : ℕ) : a t = ∑ i, Pr.real {ω | X (t + 1) ω = i ∧ X t ω = i} := by
     have h := sum_measureReal_preimage_singleton (μ := Pr.restrict {ω | X (t + 1) ω = X t ω}) univ
-      (f := X t) fun i _ ↦ hX.1 t (measurableSet_singleton i)
+      (f := X t) fun i _ ↦ hX.measurable t (measurableSet_singleton i)
     simp only [coe_univ, Set.preimage_univ, measureReal_restrict_apply_univ] at h
     rw [show a t = Pr.real {ω | X (t + 1) ω = X t ω} from rfl, ← h]
     refine sum_congr rfl fun i _ ↦ ?_
-    rw [measureReal_restrict_apply (hX.1 t (measurableSet_singleton i))]
+    rw [measureReal_restrict_apply (hX.measurable t (measurableSet_singleton i))]
     congr 1
     ext ω
     simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq]

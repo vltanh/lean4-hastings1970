@@ -23,6 +23,18 @@ section Chain
 variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [DiscreteMeasurableSpace S]
   {P : Matrix S S ℝ} {π : S → ℝ}
 
+omit [Fintype S] [DecidableEq S] [DiscreteMeasurableSpace S] in
+/-- The weight `μ(i)` of a Markov chain is the probability of `X(0) = i`. -/
+theorem IsMarkovChain.measureReal_zero {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω}
+    {μ : S → ℝ} {X : ℕ → Ω → S} (hX : IsMarkovChain Pr μ P X) (i : S) :
+    Pr.real {ω | X 0 ω = i} = μ i := by
+  have h := hX.path 0 fun _ ↦ i
+  simp only [univ_eq_empty, prod_empty, mul_one] at h
+  rw [measureReal_def, ← ENNReal.toReal_ofReal (hX.nonneg i), ← h]
+  congr 2
+  ext ω
+  simp
+
 /-- The path of the chain from the time `t` on: `X(t), …, X(t + k)` follow the path `x_0, …, x_k`
 with probability `pr{X(t) = x_0} p(x_0, x_1) ⋯ p(x_{k-1}, x_k)`. -/
 theorem chain_measureReal_path (hP : P ∈ Matrix.rowStochastic ℝ S) {Ω : Type*} [MeasurableSpace Ω]
@@ -30,7 +42,7 @@ theorem chain_measureReal_path (hP : P ∈ Matrix.rowStochastic ℝ S) {Ω : Typ
     (hX : IsMarkovChain Pr μ P X) (t : ℕ) {k : ℕ} (x : Fin (k + 1) → S) :
     Pr.real {ω | ∀ u : Fin (k + 1), X (t + u) ω = x u} =
       Pr.real {ω | X t ω = x 0} * ∏ u : Fin k, P (x u.castSucc) (x u.succ) := by
-  rw [measureReal_def, (MarkovChain.IsMarkovChain.shift hP (isMarkovChain_iff.1 hX) t).2 k x,
+  rw [measureReal_def, (MarkovChain.IsMarkovChain.shift hP hX.toMarkovChain t).2 k x,
     MarkovChain.pathProb, ENNReal.toReal_ofReal]
   exact mul_nonneg measureReal_nonneg (prod_nonneg fun _ _ ↦ hP.1 _ _)
 
@@ -44,13 +56,20 @@ theorem chain_sum_measureReal {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω
   rw [coe_univ, Set.preimage_univ, probReal_univ] at h
   exact h
 
+omit [DecidableEq S] in
+/-- The weights `μ(i)` of a Markov chain add up to one: they are its initial distribution. -/
+theorem IsMarkovChain.sum_eq_one {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω}
+    [IsProbabilityMeasure Pr] {μ : S → ℝ} {X : ℕ → Ω → S} (hX : IsMarkovChain Pr μ P X) :
+    ∑ i, μ i = 1 := by
+  simp only [← hX.measureReal_zero, chain_sum_measureReal hX.measurable 0]
+
 /-- **The transition probabilities** (`2.1:transition`), p. 98: `pr{X(t+1) = j | X(t) = i} = p_ij`,
 written without the division by `pr{X(t) = i}`, which may be zero. -/
 theorem transition_probability (hP : P ∈ Matrix.rowStochastic ℝ S) {Ω : Type*} [MeasurableSpace Ω]
     {Pr : Measure Ω} [IsProbabilityMeasure Pr] {μ : S → ℝ} {X : ℕ → Ω → S}
     (hX : IsMarkovChain Pr μ P X) (t : ℕ) (i j : S) :
     Pr {ω | X t ω = i ∧ X (t + 1) ω = j} = Pr {ω | X t ω = i} * ENNReal.ofReal (P i j) := by
-  have h := (MarkovChain.IsMarkovChain.shift hP (isMarkovChain_iff.1 hX) t).2 1 ![i, j]
+  have h := (MarkovChain.IsMarkovChain.shift hP hX.toMarkovChain t).2 1 ![i, j]
   simp only [MarkovChain.pathProb, Fin.prod_univ_one] at h
   simpa [ENNReal.ofReal_mul, measureReal_def, ENNReal.ofReal_toReal] using h
 
@@ -62,12 +81,13 @@ theorem chain_measureReal_succ (hP : P ∈ Matrix.rowStochastic ℝ S) {Ω : Typ
   have hset (i : S) : (X t ⁻¹' {i}) ∩ {ω | X (t + 1) ω = j} = {ω | X t ω = i ∧ X (t + 1) ω = j} :=
     rfl
   have h := sum_measureReal_preimage_singleton (μ := Pr.restrict {ω | X (t + 1) ω = j}) univ
-    (f := X t) fun i _ ↦ hX.1 t (measurableSet_singleton i)
+    (f := X t) fun i _ ↦ hX.measurable t (measurableSet_singleton i)
   simp only [coe_univ, Set.preimage_univ, measureReal_restrict_apply_univ] at h
   rw [← h]
   refine sum_congr rfl fun i _ ↦ ?_
-  rw [measureReal_restrict_apply (hX.1 t (measurableSet_singleton i)), hset, measureReal_def,
-    transition_probability hP hX, ENNReal.toReal_mul, ENNReal.toReal_ofReal (hP.1 i j)]
+  rw [measureReal_restrict_apply (hX.measurable t (measurableSet_singleton i)), hset,
+    measureReal_def, transition_probability hP hX, ENNReal.toReal_mul,
+    ENNReal.toReal_ofReal (hP.1 i j)]
   rfl
 
 /-- The distribution of `X(t)` is the distribution of `X(0)` multiplied by `P^t`. -/
@@ -114,17 +134,11 @@ theorem stationary_start (hP : P ∈ Matrix.rowStochastic ℝ S) (hπ : MarkovCh
     {Ω : Type*} [MeasurableSpace Ω] {Pr : Measure Ω} [IsProbabilityMeasure Pr] {X : ℕ → Ω → S}
     (hX : IsMarkovChain Pr π P X) (k t : ℕ) (x : Fin (k + 1) → S) :
     Pr {ω | ∀ u : Fin (k + 1), X (t + u) ω = x u} = Pr {ω | ∀ u : Fin (k + 1), X u ω = x u} := by
-  have h0 (i : S) : Pr.real {ω | X 0 ω = i} = π i := by
-    have h := hX.2 0 fun _ ↦ i
-    simp only [univ_eq_empty, prod_empty, mul_one] at h
-    rw [measureReal_def, ← ENNReal.toReal_ofReal (hπ.1 i), ← h]
-    congr 2
-    ext ω
-    simp
+  have h0 := hX.measureReal_zero
   have ht : Pr.real {ω | X t ω = x 0} = π (x 0) := by
     rw [chain_measureReal_eq_vecMul_pow hP hX]
     simp only [h0, hπ.vecMul_pow]
-  rw [(MarkovChain.IsMarkovChain.shift hP (isMarkovChain_iff.1 hX) t).2 k x, hX.2 k x,
+  rw [(MarkovChain.IsMarkovChain.shift hP hX.toMarkovChain t).2 k x, hX.path k x,
     MarkovChain.pathProb, ht]
 
 /-- **Asymptotic stationarity** (`2.1:asymptotically-stationary`), p. 98: when `P` is irreducible
@@ -149,14 +163,14 @@ theorem asymptotically_stationary (hP : P ∈ Matrix.rowStochastic ℝ S) (hprim
         (𝓝 (π (x 0) * ∏ u : Fin k, P (x u.castSucc) (x u.succ))) := by
     simp only [chain_measureReal_path hP hX, chain_measureReal_eq_vecMul_pow hP hX _ (x 0)]
     exact (MarkovChain.tendsto_vecMul_pow hP hprim hπ
-      ⟨fun _ ↦ measureReal_nonneg, chain_sum_measureReal hX.1 0⟩ (x 0)).mul_const _
+      ⟨fun _ ↦ measureReal_nonneg, chain_sum_measureReal hX.measurable 0⟩ (x 0)).mul_const _
   refine ⟨hpath, fun f y ↦ ?_⟩
   have hsum (t : ℕ) : Pr.real {ω | ∀ u : Fin (k + 1), f (X (t + u) ω) = y u} =
       ∑ x : Fin (k + 1) → S with ∀ u, f (x u) = y u,
         Pr.real {ω | ∀ u : Fin (k + 1), X (t + u) ω = x u} := by
     have h := sum_measureReal_preimage_singleton (μ := Pr)
       {x : Fin (k + 1) → S | ∀ u, f (x u) = y u} (f := fun ω (u : Fin (k + 1)) ↦ X (t + u) ω)
-      fun x _ ↦ measurable_pi_iff.2 (fun u ↦ hX.1 _) (measurableSet_singleton x)
+      fun x _ ↦ measurable_pi_iff.2 (fun u ↦ hX.measurable _) (measurableSet_singleton x)
     convert h.symm using 2 with x
     · ext ω
       simp
@@ -179,7 +193,8 @@ theorem tendsto_integral_timeMean (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr 
     (squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ hlim)
   filter_upwards [eventually_gt_atTop 0] with N hN
   have hint : Integrable (timeMean (fun t ω ↦ f (X t ω)) N) Pr :=
-    (integrable_finsetSum _ fun t _ ↦ Integrable.of_finite.comp_measurable (hX.1 t)).div_const _
+    (integrable_finsetSum _ fun t _ ↦
+      Integrable.of_finite.comp_measurable (hX.measurable t)).div_const _
   have h1 : ∫ ω, timeMean (fun t ω ↦ f (X t ω)) N ω ∂Pr - ∑ i, f i * π i =
       (∫ ω, MarkovChain.centredSum π f X N ω ∂Pr) / N := by
     rw [← integral_div]
@@ -188,7 +203,7 @@ theorem tendsto_integral_timeMean (hP : P ∈ Matrix.rowStochastic ℝ S) (hirr 
     simp
   rw [h1, Real.norm_eq_abs, abs_div, Nat.abs_cast, mul_one_div]
   gcongr
-  exact hB _ Pr μ X hX N
+  exact hB _ Pr μ X hX.toMarkovChain N
 
 /-- **Asymptotic stationarity in the mean** (`2.1:asymptotically-stationary-mean`): for every
 irreducible `P`, the averages over `t = 1, …, N` of the joint distributions of `X(t), …, X(t + k)`
@@ -209,12 +224,12 @@ theorem asymptotically_stationary_mean (hP : P ∈ Matrix.rowStochastic ℝ S) (
       ext ω
       by_cases h : X t ω = x 0 <;> simp [f, h]
     rw [this]
-    exact integral_indicator_one (hX.1 t (measurableSet_singleton (x 0)))
+    exact integral_indicator_one (hX.measurable t (measurableSet_singleton (x 0)))
   have hmean (N : ℕ) : ∫ ω, timeMean (fun t ω ↦ f (X t ω)) N ω ∂Pr =
       (∑ t ∈ Icc 1 N, Pr.real {ω | X t ω = x 0}) / N := by
     simp only [timeMean]
     rw [integral_div, integral_finsetSum (f := fun t ω ↦ f (X t ω)) _ fun t _ ↦
-      (Integrable.of_finite (f := f)).comp_measurable (hX.1 t)]
+      (Integrable.of_finite (f := f)).comp_measurable (hX.measurable t)]
     simp only [hint]
   have hlim := tendsto_integral_timeMean hP hirr hπ f hX
   rw [show ∑ i, f i * π i = π (x 0) by simp [f]] at hlim
@@ -245,7 +260,8 @@ theorem not_asymptotically_stationary :
   have hnext (t : ℕ) : Fin.ofNat 2 (t + 1) = Fin.ofNat 2 t + 1 := by
     ext
     simp [Fin.val_add]
-  refine ⟨!![0, 1; 1, 0], hmem, ?_, ⟨fun _ ↦ .of_discrete, fun N x ↦ ?_⟩, fun Ω _ Pr _ X hX ↦ ?_⟩
+  refine ⟨!![0, 1; 1, 0], hmem, ?_,
+    ⟨fun i ↦ ?_, fun _ ↦ .of_discrete, fun N x ↦ ?_⟩, fun Ω _ Pr _ X hX ↦ ?_⟩
   · rw [Matrix.isIrreducible_iff_exists_pow_pos hmem.1]
     intro i j
     rcases eq_or_ne i j with rfl | hij
@@ -253,6 +269,7 @@ theorem not_asymptotically_stationary :
       fin_cases i <;> simp [pow_two, Matrix.mul_apply]
     · refine ⟨1, one_pos, ?_⟩
       fin_cases i <;> fin_cases j <;> simp at hij ⊢
+  · fin_cases i <;> simp
   · by_cases h : ∀ t : Fin (N + 1), Fin.ofNat 2 t = x t
     · have h0 : x 0 = 0 := (h 0).symm
       have h1 (t : Fin N) : x t.succ = x t.castSucc + 1 := by
@@ -283,15 +300,14 @@ theorem not_asymptotically_stationary :
       rw [h2, ENNReal.ofReal_zero]
       exact (congrArg _ h6).trans measure_empty
   · have hsucc (t : ℕ) : Pr.real {ω | X (t + 1) ω = 0} = 1 - Pr.real {ω | X t ω = 0} := by
-      have h := chain_sum_measureReal (Pr := Pr) hX.1 t
+      have h := chain_sum_measureReal (Pr := Pr) hX.measurable t
       rw [Fin.sum_univ_two] at h
       rw [chain_measureReal_succ hmem hX, Fin.sum_univ_two]
       simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_fin_one, mul_zero, mul_one, zero_add]
       linarith
     have h0 : Pr.real {ω | X 0 ω = 0} = 1 := by
-      have h := hX.2 0 fun _ ↦ 0
-      simpa [measureReal_def] using congrArg ENNReal.toReal h
+      rw [hX.measureReal_zero, Pi.single_eq_same]
     have heven (n : ℕ) : Pr.real {ω | X (2 * n) ω = 0} = 1 := by
       induction n with
       | zero => exact h0
